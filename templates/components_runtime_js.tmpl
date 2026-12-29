@@ -1,0 +1,420 @@
+{{define "components_runtime_js"}}(function (global) {
+  "use strict";
+
+  function emit(target, name, detail) {
+    var event = new CustomEvent(name, { bubbles: true, detail: detail });
+    target.dispatchEvent(event);
+    return event;
+  }
+
+  function closestComponent(element, name) {
+    var node = element;
+    while (node && node !== document) {
+      if (node.getAttribute && node.getAttribute("data-tresor-component") === name) return node;
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  function mount(root, options) {
+    root = root || document;
+    options = options || {};
+    var handlers = options.handlers || {};
+    var onEvent = typeof options.onEvent === "function" ? options.onEvent : null;
+    var onError = typeof options.onError === "function" ? options.onError : null;
+    var cleanups = [];
+    var settingsDefaults = new WeakMap();
+
+    function report(entry) {
+      if (onEvent) {
+        try { onEvent(entry); } catch (error) { if (onError) onError(error); }
+      }
+    }
+
+    function call(name, payload, source) {
+      var detail = { name: name, payload: payload };
+      var handler = name ? handlers[name] : null;
+      report({ kind: "callback", name: name, payload: payload, handled: typeof handler === "function" });
+      if (source) emit(source, "trs:" + name, detail);
+      if (payload !== undefined) emit(root, "trs:change", detail);
+      if (typeof handler !== "function") return undefined;
+      try {
+        var result = handler(payload, source);
+        if (result && typeof result.then === "function") {
+          result.catch(function (error) {
+            report({ kind: "error", name: name, message: String(error && error.message ? error.message : error) });
+            if (onError) onError(error);
+          });
+        }
+        return result;
+      } catch (error) {
+        report({ kind: "error", name: name, message: String(error && error.message ? error.message : error) });
+        if (onError) onError(error);
+        return undefined;
+      }
+    }
+
+    function handlerName(element, fallback) {
+      var component = element.getAttribute("data-tresor-handler");
+      if (component) return component;
+      var parent = element.closest ? element.closest("[data-tresor-handler]") : null;
+      if (parent) return parent.getAttribute("data-tresor-handler");
+      return fallback || "";
+    }
+
+    function datasetPayload(element) {
+      var payload = {};
+      if (!element || !element.dataset) return payload;
+      Object.keys(element.dataset).forEach(function (key) {
+        if (key === "tresorHandler" || key === "tresorComponent") return;
+        payload[key] = element.dataset[key];
+      });
+      return payload;
+    }
+
+    function listen(target, type, listener, capture) {
+      target.addEventListener(type, listener, capture || false);
+      cleanups.push(function () { target.removeEventListener(type, listener, capture || false); });
+    }
+
+    function snapshotSettings(component) {
+      if (!component || settingsDefaults.has(component)) return;
+      var snapshot = [];
+      component.querySelectorAll("input, select, textarea").forEach(function (control) {
+        snapshot.push({
+          control: control,
+          value: control.type === "checkbox" || control.type === "radio" ? control.checked : control.value,
+        });
+      });
+      settingsDefaults.set(component, snapshot);
+    }
+
+    function setActive(container, selector, active, valueAttr) {
+      if (!container) return;
+      container.querySelectorAll(selector).forEach(function (item) {
+        var activeNow = item === active;
+        item.classList.toggle("is-active", activeNow);
+        if (item.hasAttribute("aria-pressed")) item.setAttribute("aria-pressed", activeNow ? "true" : "false");
+        if (item.hasAttribute("aria-selected")) item.setAttribute("aria-selected", activeNow ? "true" : "false");
+        if (item.hasAttribute("aria-current")) {
+          if (activeNow) item.setAttribute("aria-current", "true");
+          else item.removeAttribute("aria-current");
+        }
+      });
+      if (valueAttr && active) container.setAttribute(valueAttr, active.getAttribute("data-tresor-value") || active.textContent.trim());
+    }
+
+    function openModal(modal, open, source) {
+      if (!modal) return;
+      modal.hidden = !open;
+      var trigger = modal.getAttribute("data-tresor-trigger");
+      if (open) {
+        var first = modal.querySelector("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
+        if (first && first.focus) first.focus();
+      } else if (trigger) {
+        var target = document.querySelector(trigger);
+        if (target && target.focus) target.focus();
+      }
+      call(modal.getAttribute("data-tresor-handler") || "modalChange", { open: open, id: modal.id || "" }, source || modal);
+    }
+
+    function onRootClick(event) {
+      var element = event.target.closest ? event.target.closest("[data-tresor-action], [data-tresor-tab], [data-tresor-segment], [data-tresor-page], [data-tresor-page-number], [data-tresor-modal-close], [data-tresor-modal-open], [data-tresor-row], [data-tresor-tree-row], [data-tresor-tree-action], [data-tresor-palette-item], [data-tresor-buffer-item], [data-tresor-chart-value], [data-tresor-settings-category], [data-tresor-settings-mode], [data-tresor-reset-settings], [data-tresor-dismiss], [data-tresor-category], [data-tresor-radio-option], [data-tresor-tooltip], [data-tresor-popover]") : null;
+      if (!element || element.disabled) return;
+
+      if (element.hasAttribute("data-tresor-modal-open")) {
+        event.preventDefault();
+        var modal = document.querySelector(element.getAttribute("data-tresor-modal-open"));
+        openModal(modal, true, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-modal-close")) {
+        event.preventDefault();
+        var parentModal = element.closest(".trs-modal");
+        openModal(parentModal, false, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-action")) {
+        var action = element.getAttribute("data-tresor-action");
+        call(handlerName(element, "onAction"), { action: action, payload: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-tab")) {
+        var tabs = element.closest("[data-tresor-component='tabs']") || element.parentElement;
+        setActive(tabs, "[data-tresor-tab]", element, "data-tresor-value");
+        call(handlerName(tabs, "tabChange"), { value: element.getAttribute("data-tresor-tab") || element.textContent.trim(), payload: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-segment")) {
+        var segment = element.closest("[data-tresor-component='segmented']") || element.parentElement;
+        setActive(segment, "[data-tresor-segment]", element, "data-tresor-value");
+        call(handlerName(segment, "segmentedChange"), { value: element.getAttribute("data-tresor-segment") || element.textContent.trim() }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-page") || element.hasAttribute("data-tresor-page-number")) {
+        var pagination = element.closest("[data-tresor-component='pagination']") || element.parentElement;
+        var direction = element.getAttribute("data-tresor-page") || element.getAttribute("data-tresor-page-number");
+        var pages = Array.from(pagination.querySelectorAll("[data-tresor-page-number]"));
+        var activePage = pages.find(function (page) { return page.classList.contains("trs-pagination__page--active"); });
+        var current = activePage ? Number(activePage.getAttribute("data-tresor-page-number")) : 1;
+        var count = Number(pagination.getAttribute("data-tresor-page-count")) || pages.length;
+        var next = direction === "prev" ? current - 1 : direction === "next" ? current + 1 : Number(direction);
+        if (!next || next < 1 || next > count) return;
+        pages.forEach(function (page) {
+          var active = Number(page.getAttribute("data-tresor-page-number")) === next;
+          page.classList.toggle("trs-pagination__page--active", active);
+          if (active) page.setAttribute("aria-current", "page");
+          else page.removeAttribute("aria-current");
+        });
+        var navs = pagination.querySelectorAll("[data-tresor-page='prev'], [data-tresor-page='next']");
+        navs.forEach(function (nav) {
+          var dir = nav.getAttribute("data-tresor-page");
+          nav.disabled = dir === "prev" ? next === 1 : next === count;
+        });
+        var info = pagination.querySelector("[data-tresor-page-info]");
+        if (info) info.textContent = "Page " + next + " of " + count;
+        call(handlerName(pagination, "pageChange"), { page: next, pageCount: count }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-row")) {
+        var table = element.closest("[data-tresor-component='table']") || element.parentElement;
+        setActive(table, "[data-tresor-row]", element);
+        table.querySelectorAll("[data-tresor-row]").forEach(function (row) {
+          var selected = row === element;
+          row.classList.toggle("trs-data-table__row--selected", selected);
+          if (selected) row.setAttribute("aria-selected", "true");
+          else row.removeAttribute("aria-selected");
+        });
+        call(handlerName(table, "rowSelect"), { id: element.getAttribute("data-tresor-row") || "", cells: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-tree-row")) {
+        var tree = element.closest(".trs-file-tree");
+        var isDirectory = element.hasAttribute("aria-expanded");
+        if (isDirectory) {
+          var expanded = element.getAttribute("aria-expanded") === "true";
+          element.setAttribute("aria-expanded", expanded ? "false" : "true");
+          var chevron = element.querySelector(".trs-file-tree__chevron");
+          if (chevron) chevron.classList.toggle("trs-file-tree__chevron--open", !expanded);
+          var icon = element.querySelector(".trs-tree-row__icon--folder use");
+          if (icon) icon.setAttribute("href", !expanded ? "#i-folder-open" : "#i-folder");
+          var depth = Number(element.getAttribute("data-tresor-depth")) || 0;
+          var sibling = element.nextElementSibling;
+          while (sibling && sibling.classList.contains("trs-file-tree__row")) {
+            var siblingDepth = Number(sibling.getAttribute("data-tresor-depth")) || 0;
+            if (siblingDepth <= depth) break;
+            sibling.hidden = expanded;
+            sibling = sibling.nextElementSibling;
+          }
+        }
+        var rows = tree ? tree.querySelectorAll(".trs-file-tree__row") : [];
+        rows.forEach(function (row) {
+          var selected = row === element;
+          row.classList.toggle("trs-tree-row--active", selected);
+          if (selected) row.setAttribute("aria-selected", "true");
+          else row.removeAttribute("aria-selected");
+        });
+        call(handlerName(tree, "treeSelect"), { name: element.querySelector(".trs-tree-row__label")?.textContent || "", directory: isDirectory, expanded: isDirectory ? element.getAttribute("aria-expanded") === "true" : undefined }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-tree-action")) {
+        var treeRoot = element.closest(".trs-file-tree");
+        call(handlerName(treeRoot, "treeAction"), { action: element.getAttribute("data-tresor-tree-action") }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-palette-item")) {
+        var palette = element.closest("[data-tresor-component='palette']") || element.parentElement;
+        setActive(palette, "[data-tresor-palette-item]", element);
+        call(handlerName(palette, "paletteSelect"), { value: element.getAttribute("data-tresor-palette-item") || element.textContent.trim(), payload: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-buffer-item")) {
+        var bufferList = element.closest(".trs-buffer-list") || element.parentElement;
+        bufferList.querySelectorAll(".trs-buffer-list__item").forEach(function (item) {
+          var selected = item === element;
+          item.classList.toggle("trs-buffer-list__item--active", selected);
+          item.setAttribute("aria-selected", selected ? "true" : "false");
+        });
+        call(handlerName(bufferList, "bufferSelect"), { name: element.getAttribute("data-tresor-buffer-item") || element.textContent.trim() }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-chart-value")) {
+        var chart = element.closest(".trs-chart, .trs-donut, .trs-heatmap, .trs-sparkline") || element.parentElement;
+        chart.querySelectorAll("[data-tresor-chart-value]").forEach(function (mark) {
+          mark.removeAttribute("data-tresor-selected");
+        });
+        element.setAttribute("data-tresor-selected", "true");
+        call(handlerName(chart, "chartSelect"), { value: element.getAttribute("data-tresor-chart-value") || "", payload: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-settings-category")) {
+        var settings = element.closest("[data-tresor-component='settings']");
+        var category = element.getAttribute("data-tresor-settings-category") || "all";
+        setActive(settings, "[data-tresor-settings-category]", element);
+        var shown = 0;
+        settings.querySelectorAll("[data-tresor-settings-section]").forEach(function (section) {
+          var show = category === "all" || section.getAttribute("data-tresor-settings-section") === category;
+          section.hidden = !show;
+          if (show) shown++;
+        });
+        var empty = settings.querySelector("[data-tresor-settings-empty]");
+        if (empty) empty.hidden = shown > 0;
+        call(handlerName(settings, "settingsCategory"), { category: category }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-settings-mode")) {
+        var settingsRoot = element.closest("[data-tresor-component='settings']");
+        var mode = element.getAttribute("data-tresor-settings-mode");
+        setActive(settingsRoot, "[data-tresor-settings-mode]", element);
+        var body = settingsRoot.querySelector("[data-tresor-settings-body]");
+        var json = settingsRoot.querySelector("[data-tresor-settings-json]");
+        if (body) body.hidden = mode === "json";
+        if (json) json.hidden = mode !== "json";
+        call(handlerName(settingsRoot, "settingsMode"), { mode: mode }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-reset-settings")) {
+        var settingsComponent = element.closest("[data-tresor-component='settings']");
+        var defaults = settingsDefaults.get(settingsComponent) || [];
+        defaults.forEach(function (entry) {
+          if (entry.control.type === "checkbox" || entry.control.type === "radio") entry.control.checked = entry.value;
+          else entry.control.value = entry.value;
+        });
+        settingsComponent.querySelectorAll(".trs-slider__input").forEach(function (input) {
+          var out = input.parentElement.querySelector(".trs-slider__value");
+          if (out) out.textContent = input.value + (input.getAttribute("data-tresor-suffix") || "");
+        });
+        call(handlerName(settingsComponent, "settingsReset"), { reset: true }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-dismiss")) {
+        var dismissTarget = element.closest("[data-tresor-dismissable]") || element;
+        dismissTarget.hidden = true;
+        call(handlerName(element, "dismiss"), { id: dismissTarget.id || "" }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-category")) {
+        var categoryGroup = element.closest("[data-tresor-component='category']") || element.parentElement;
+        setActive(categoryGroup, "[data-tresor-category]", element, "data-tresor-value");
+        call(handlerName(categoryGroup, "categoryChange"), { value: element.getAttribute("data-tresor-category") || "" }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-radio-option")) {
+        var radioGroup = element.closest("[data-tresor-component='radio-group']") || element.parentElement;
+        setActive(radioGroup, "[data-tresor-radio-option]", element, "data-tresor-value");
+        call(handlerName(radioGroup, "radioChange"), { value: element.getAttribute("data-tresor-radio-option") || "" }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-tooltip") || element.hasAttribute("data-tresor-popover")) {
+        element.classList.toggle("is-open");
+        call(handlerName(element, "overlayToggle"), { open: element.classList.contains("is-open"), component: element.getAttribute("data-tresor-tooltip") ? "tooltip" : "popover" }, element);
+      }
+    }
+
+    function onChange(event) {
+      var control = event.target;
+      if (!control || !control.matches) return;
+      if (control.matches("input[type='checkbox'][data-tresor-toggle]")) {
+        call(handlerName(control, "toggleChange"), { checked: control.checked, value: control.value, name: control.name || control.getAttribute("aria-label") || "" }, control);
+      } else if (control.matches("input[type='radio'][data-tresor-radio]")) {
+        call(handlerName(control, "radioChange"), { value: control.value, name: control.name }, control);
+      } else if (control.matches("select[data-tresor-select]")) {
+        call(handlerName(control, "selectChange"), { value: control.value, name: control.getAttribute("aria-label") || control.name || "" }, control);
+      }
+    }
+
+    function onInput(event) {
+      var control = event.target;
+      if (!control || !control.matches) return;
+      if (control.matches("input[type='range'][data-tresor-slider]")) {
+        var suffix = control.getAttribute("data-tresor-suffix") || "";
+        var output = control.parentElement ? control.parentElement.querySelector(".trs-slider__value") : null;
+        if (output) output.textContent = control.value + suffix;
+        call(handlerName(control, "sliderChange"), { value: Number(control.value), suffix: suffix }, control);
+      } else if (control.matches("[data-tresor-input]")) {
+        call(handlerName(control, "inputChange"), { value: control.value, name: control.getAttribute("aria-label") || control.name || "" }, control);
+      } else if (control.matches("[data-tresor-settings-search]")) {
+        var settings = control.closest("[data-tresor-component='settings']");
+        var query = control.value.trim().toLowerCase();
+        var visibleSections = 0;
+        settings.querySelectorAll("[data-tresor-settings-section]").forEach(function (section) {
+          var any = false;
+          section.querySelectorAll(".trs-settings__row").forEach(function (row) {
+            var match = !query || row.textContent.toLowerCase().indexOf(query) !== -1;
+            row.hidden = !match;
+            if (match) any = true;
+          });
+          section.hidden = !any;
+          if (any && !section.hidden) visibleSections++;
+        });
+        var empty = settings.querySelector("[data-tresor-settings-empty]");
+        if (empty) empty.hidden = visibleSections > 0;
+        call(handlerName(settings, "settingsSearch"), { query: control.value }, control);
+      }
+    }
+
+    function onKeyDown(event) {
+      if (event.key === "Escape") {
+        var modal = root.querySelector(".trs-modal:not([hidden])");
+        if (modal) {
+          openModal(modal, false, modal);
+          return;
+        }
+        var palette = root.querySelector("[data-tresor-component='palette']");
+        if (palette) {
+          var input = palette.querySelector("input");
+          if (input && document.activeElement === input) {
+            input.value = "";
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+        }
+      }
+      var paletteItem = event.target.closest ? event.target.closest("[data-tresor-component='palette']") : null;
+      if (paletteItem && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+        var items = Array.from(paletteItem.querySelectorAll("[data-tresor-palette-item]")).filter(function (item) { return !item.hidden; });
+        if (!items.length) return;
+        event.preventDefault();
+        var current = items.findIndex(function (item) { return item.classList.contains("is-active"); });
+        var next = event.key === "ArrowDown" ? (current + 1) % items.length : (current - 1 + items.length) % items.length;
+        setActive(paletteItem, "[data-tresor-palette-item]", items[next]);
+      }
+    }
+
+    function onPaletteInput(event) {
+      var input = event.target;
+      if (!input || !input.matches || !input.matches("[data-tresor-component='palette'] input")) return;
+      var palette = input.closest("[data-tresor-component='palette']");
+      var query = input.value.trim().toLowerCase();
+      var first = null;
+      palette.querySelectorAll("[data-tresor-palette-item]").forEach(function (item) {
+        var match = !query || item.textContent.toLowerCase().indexOf(query) !== -1;
+        item.hidden = !match;
+        if (match && !first) first = item;
+      });
+      if (first) setActive(palette, "[data-tresor-palette-item]", first);
+    }
+
+    root.querySelectorAll("[data-tresor-component='settings']").forEach(snapshotSettings);
+    listen(root, "click", onRootClick);
+    listen(root, "change", onChange);
+    listen(root, "input", onInput);
+    listen(root, "input", onPaletteInput);
+    listen(root, "keydown", onKeyDown);
+
+    return {
+      handlers: handlers,
+      invoke: function (name, payload) { return call(name, payload, root); },
+      report: report,
+      unmount: function () {
+        cleanups.forEach(function (cleanup) { cleanup(); });
+        cleanups = [];
+      },
+    };
+  }
+
+  global.TresorComponents = {
+    mount: mount,
+    emit: emit,
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+{{end}}

@@ -39,6 +39,7 @@ func (r reactTarget) generateBatch(themes []theme, defaultId string) ([]outputFi
 		{"react_file_tree", "FileTree.tsx"},
 		{"react_charts", "Charts.tsx"},
 		{"react_data_table", "DataTable.tsx"},
+		{"react_controls", "Controls.tsx"},
 		{"react_diagnostics", "Diagnostics.tsx"},
 		{"react_index", "index.ts"},
 	}

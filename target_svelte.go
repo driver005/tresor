@@ -50,6 +50,15 @@ func (s svelteTarget) generateBatch(themes []theme, defaultId string) ([]outputF
 		{"svelte_heatmap", "Heatmap.svelte", "svelte"},
 		{"svelte_data_table", "DataTable.svelte", "svelte"},
 		{"svelte_pagination", "Pagination.svelte", "svelte"},
+		{"svelte_toggle", "Toggle.svelte", "svelte"},
+		{"svelte_checkbox", "Checkbox.svelte", "svelte"},
+		{"svelte_select", "Select.svelte", "svelte"},
+		{"svelte_textarea", "Textarea.svelte", "svelte"},
+		{"svelte_slider", "Slider.svelte", "svelte"},
+		{"svelte_segmented_control", "SegmentedControl.svelte", "svelte"},
+		{"svelte_tabs", "Tabs.svelte", "svelte"},
+		{"svelte_modal", "Modal.svelte", "svelte"},
+		{"svelte_popover", "Popover.svelte", "svelte"},
 	}
 	files := make([]outputFile, 0, len(specs)+2)
 	themeModule, err := renderer.render("web_theme", (webThemeModule{}).data(t).view())

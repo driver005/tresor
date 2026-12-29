@@ -1238,6 +1238,146 @@
 </div>
 {{end}}
 
+{{define "svelte_toggle"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { ToggleProps } from "./types";
+  let { checked = undefined, defaultChecked = false, onChange = undefined, disabled = false, label = undefined, name = undefined }: ToggleProps = $props();
+  let internal = $state(untrack(() => defaultChecked));
+  const value = $derived(checked ?? internal);
+  function handle(next: boolean) { if (checked === undefined) internal = next; onChange?.(next); }
+</script>
+<label class="trs-toggle">
+  <input class="trs-toggle__input" type="checkbox" {name} checked={value} {disabled} onchange={(event) => handle(event.currentTarget.checked)}>
+  <span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span>
+  {#if label !== undefined}<span class="trs-toggle__label">{label}</span>{/if}
+</label>
+{{end}}
+
+{{define "svelte_checkbox"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { CheckboxProps } from "./types";
+  let { checked = undefined, defaultChecked = false, onChange = undefined, disabled = false, label = undefined, name = undefined }: CheckboxProps = $props();
+  let internal = $state(untrack(() => defaultChecked));
+  const value = $derived(checked ?? internal);
+  function handle(next: boolean) { if (checked === undefined) internal = next; onChange?.(next); }
+</script>
+<label class="trs-checkbox">
+  <input class="trs-checkbox__input" type="checkbox" {name} checked={value} {disabled} onchange={(event) => handle(event.currentTarget.checked)}>
+  <span class="trs-checkbox__box"><span aria-hidden="true">✓</span></span>
+  {#if label !== undefined}<span class="trs-checkbox__label">{label}</span>{/if}
+</label>
+{{end}}
+
+{{define "svelte_select"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { SelectProps } from "./types";
+  let { label = undefined, options, value = undefined, defaultValue = undefined, onChange = undefined, disabled = false, name = undefined }: SelectProps = $props();
+  let internal = $state(untrack(() => defaultValue ?? options[0]?.value ?? ""));
+  const current = $derived(value ?? internal);
+  function choose(next: string) { if (value === undefined) internal = next; onChange?.(next); }
+</script>
+<label class="trs-select">
+  {#if label !== undefined}<span class="trs-select__label">{label}</span>{/if}
+  <span class="trs-select__frame">
+    <select class="trs-select__control" {name} {disabled} value={current} onchange={(event) => choose(event.currentTarget.value)}>
+      {#each options as option (option.value)}<option value={option.value}>{option.label}</option>{/each}
+    </select>
+    <span class="trs-select__chevron" aria-hidden="true">▾</span>
+  </span>
+</label>
+{{end}}
+
+{{define "svelte_textarea"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { TextareaProps } from "./types";
+  let { label = undefined, value = undefined, defaultValue = "", onChange = undefined, placeholder = undefined, disabled = false, rows = 3, name = undefined }: TextareaProps = $props();
+  let internal = $state(untrack(() => defaultValue));
+  const current = $derived(value ?? internal);
+  function change(next: string) { if (value === undefined) internal = next; onChange?.(next); }
+</script>
+<label class="trs-textarea">
+  {#if label !== undefined}<span class="trs-textarea__label">{label}</span>{/if}
+  <textarea class="trs-textarea__control" {name} {rows} {placeholder} {disabled} value={current} oninput={(event) => change(event.currentTarget.value)}></textarea>
+</label>
+{{end}}
+
+{{define "svelte_slider"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { SliderProps } from "./types";
+  let { label = undefined, value = undefined, defaultValue = 50, min = 0, max = 100, step = 1, suffix = "", onChange = undefined }: SliderProps = $props();
+  let internal = $state(untrack(() => defaultValue));
+  const current = $derived(value ?? internal);
+  function change(next: number) { if (value === undefined) internal = next; onChange?.(next); }
+</script>
+<label class="trs-slider">
+  {#if label !== undefined}<span class="trs-select__label">{label}</span>{/if}
+  <input class="trs-slider__input" type="range" {min} {max} {step} value={current} oninput={(event) => change(Number(event.currentTarget.value))}>
+  <span class="trs-slider__value">{current}{suffix}</span>
+</label>
+{{end}}
+
+{{define "svelte_segmented_control"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { SegmentedControlProps } from "./types";
+  let { options, value = undefined, defaultValue = undefined, onChange = undefined }: SegmentedControlProps = $props();
+  let internal = $state(untrack(() => defaultValue ?? options[0]?.value ?? ""));
+  const current = $derived(value ?? internal);
+  function choose(next: string) { if (value === undefined) internal = next; onChange?.(next); }
+</script>
+<div class="trs-segmented" role="group">
+  {#each options as option (option.value)}
+    <button class={"trs-segmented__item" + (current === option.value ? " trs-segmented__item--active" : "")} type="button" aria-pressed={current === option.value} onclick={() => choose(option.value)}>{option.label}</button>
+  {/each}
+</div>
+{{end}}
+
+{{define "svelte_tabs"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { TabsProps } from "./types";
+  let { items, value = undefined, defaultValue = undefined, onChange = undefined }: TabsProps = $props();
+  let internal = $state(untrack(() => defaultValue ?? items[0]?.id ?? ""));
+  const current = $derived(value ?? internal);
+  function choose(next: string) { if (value === undefined) internal = next; onChange?.(next); }
+</script>
+<div class="trs-tabs" role="tablist">
+  {#each items as item (item.id)}
+    <button class={"trs-tab" + (current === item.id ? " trs-tab--active" : "")} type="button" role="tab" aria-selected={current === item.id} onclick={() => choose(item.id)}>{item.label}</button>
+  {/each}
+</div>
+{{end}}
+
+{{define "svelte_modal"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { ModalProps } from "./types";
+  let { open = undefined, defaultOpen = false, onOpenChange = undefined, title, children, footer = undefined }: ModalProps = $props();
+  let internal = $state(untrack(() => defaultOpen));
+  const isOpen = $derived(open ?? internal);
+  function setOpen(next: boolean) { if (open === undefined) internal = next; onOpenChange?.(next); }
+</script>
+<div class="trs-modal" role="dialog" aria-modal="true" hidden={!isOpen}>
+  <div class="trs-modal__header">
+    <span class="trs-modal__title">{title}</span>
+    <button class="trs-file-tree__action" type="button" aria-label="Close" onclick={() => setOpen(false)}>×</button>
+  </div>
+  <div class="trs-modal__body">{@render children?.()}</div>
+  {#if footer}<div class="trs-modal__footer">{@render footer()}</div>{/if}
+</div>
+{{end}}
+
+{{define "svelte_popover"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import type { PopoverProps } from "./types";
+  let { open = undefined, defaultOpen = false, onOpenChange = undefined, title = undefined, children }: PopoverProps = $props();
+  let internal = $state(untrack(() => defaultOpen));
+  const isOpen = $derived(open ?? internal);
+  function setOpen(next: boolean) { if (open === undefined) internal = next; onOpenChange?.(next); }
+</script>
+<div class="trs-popover" role="button" tabindex="0" hidden={!isOpen} onclick={() => setOpen(false)} onkeydown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(false); } }}>
+  {#if title !== undefined}<span class="trs-popover__title">{title}</span>{/if}
+  <span class="trs-popover__body">{@render children?.()}</span>
+</div>
+{{end}}
+
 {{define "svelte_types"}}import type { Snippet } from "svelte";
 import type { HTMLAttributes, HTMLButtonAttributes, HTMLInputAttributes } from "svelte/elements";
 import type { IconName } from "./icons";
@@ -1485,6 +1625,90 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
   info?: string;
   class?: string;
 }
+
+export interface ToggleProps {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  label?: Snippet;
+  name?: string;
+}
+
+export interface CheckboxProps {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  label?: Snippet;
+  name?: string;
+}
+
+export interface SelectOption { value: string; label: string; }
+export interface SelectProps {
+  label?: Snippet;
+  options: SelectOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  disabled?: boolean;
+  name?: string;
+}
+
+export interface TextareaProps {
+  label?: Snippet;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  rows?: number;
+  name?: string;
+}
+
+export interface SliderProps {
+  label?: Snippet;
+  value?: number;
+  defaultValue?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  suffix?: string;
+  onChange?: (value: number) => void;
+}
+
+export interface SegmentedOption { value: string; label: string; }
+export interface SegmentedControlProps {
+  options: SegmentedOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+}
+
+export interface TabItem { id: string; label: string; }
+export interface TabsProps {
+  items: TabItem[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (id: string) => void;
+}
+
+export interface ModalProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: string;
+  children?: Snippet;
+  footer?: Snippet;
+}
+
+export interface PopoverProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title?: string;
+  children?: Snippet;
+}
 {{end}}
 
 {{define "svelte_index"}}import "./styles.css";
@@ -1508,6 +1732,15 @@ export { default as DonutChart } from "./DonutChart.svelte";
 export { default as Heatmap } from "./Heatmap.svelte";
 export { default as DataTable } from "./DataTable.svelte";
 export { default as Pagination } from "./Pagination.svelte";
+export { default as Toggle } from "./Toggle.svelte";
+export { default as Checkbox } from "./Checkbox.svelte";
+export { default as Select } from "./Select.svelte";
+export { default as Textarea } from "./Textarea.svelte";
+export { default as Slider } from "./Slider.svelte";
+export { default as SegmentedControl } from "./SegmentedControl.svelte";
+export { default as Tabs } from "./Tabs.svelte";
+export { default as Modal } from "./Modal.svelte";
+export { default as Popover } from "./Popover.svelte";
 export { icons, iconNames } from "./icons";
 export type { IconName } from "./icons";
 export { theme } from "./theme";
@@ -1560,5 +1793,17 @@ export type {
   DataTableRow,
   DataTableProps,
   PaginationProps,
+  ToggleProps,
+  CheckboxProps,
+  SelectOption,
+  SelectProps,
+  TextareaProps,
+  SliderProps,
+  SegmentedOption,
+  SegmentedControlProps,
+  TabItem,
+  TabsProps,
+  ModalProps,
+  PopoverProps,
 } from "./types";
 {{end}}

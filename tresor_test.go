@@ -343,11 +343,11 @@ func (s *testSuite) targetOutputs() {
 		}
 	}
 	required := map[string][]string{
-		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "themes.json", "themes/tresor.json"},
-		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "themes.ts", "theme-runtime.ts", "ThemeProvider.tsx", "themes.json", "themes/tresor.json", "index.ts"},
-		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
-		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
-		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "components.js", "themes.json", "themes/tresor.json"},
+		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "themes.ts", "theme-runtime.ts", "ThemeProvider.tsx", "themes.json", "themes/tresor.json", "index.ts"},
+		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "Toggle.svelte", "Checkbox.svelte", "Select.svelte", "Textarea.svelte", "Slider.svelte", "SegmentedControl.svelte", "Tabs.svelte", "Modal.svelte", "Popover.svelte", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
 		"gpui":         {"mod.rs", "theme.rs", "theme_registry.rs", "components.rs", "themes.json", "themes/tresor.json"},
 	}
 	for id, paths := range required {
@@ -394,6 +394,18 @@ func (s *testSuite) targetOutputs() {
 	} {
 		if !strings.Contains(css, marker) {
 			s.t.Errorf("htmx/styles.css is missing mode marker %q", marker)
+		}
+	}
+	componentsJS := s.filesFor(htmxItem)["components.js"]
+	for _, marker := range []string{"TresorComponents", "function mount", "data-tresor-action", "trs:change", "handlers"} {
+		if !strings.Contains(componentsJS, marker) {
+			s.t.Errorf("htmx/components.js is missing %q", marker)
+		}
+	}
+	examples := s.filesFor(htmxItem)["examples.html"]
+	for _, marker := range []string{`data-tresor-component="settings"`, `data-tresor-component="table"`, `data-tresor-component="file-tree"`, `data-tresor-palette-item`, `data-tresor-buffer-item`, `demo-callback-log`, `src="components.js"`} {
+		if !strings.Contains(examples, marker) {
+			s.t.Errorf("htmx/examples.html is missing interactive marker %q", marker)
 		}
 	}
 	rnTheme := rnFiles["theme.ts"]

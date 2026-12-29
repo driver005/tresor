@@ -40,6 +40,7 @@ func (r reactNativeTarget) generateBatch(themes []theme, defaultId string) ([]ou
 		{"rn_file_tree", "FileTree.tsx"},
 		{"rn_charts", "Charts.tsx"},
 		{"rn_data_table", "DataTable.tsx"},
+		{"rn_controls", "Controls.tsx"},
 		{"rn_diagnostics", "Diagnostics.tsx"},
 		{"rn_index", "index.ts"},
 	}

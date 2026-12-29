@@ -55,11 +55,16 @@ func (h htmxTarget) generateBatch(themes []theme, defaultId string) ([]outputFil
 	if err != nil {
 		return nil, err
 	}
+	componentsJS, err := renderer.render("components_runtime_js", nil)
+	if err != nil {
+		return nil, err
+	}
 	files := []outputFile{
 		{path: "styles.css", content: c.bytes(css)},
 		{path: "examples.html", content: c.bytes(page)},
 		{path: "theme-runtime.js", content: c.bytes(runtimeJS)},
 		{path: "themes.js", content: c.bytes(themesJS)},
+		{path: "components.js", content: c.bytes(componentsJS)},
 	}
 	files = append(files, batch.packFiles()...)
 	iconFiles, err := (iconSet{}).files()

@@ -319,6 +319,31 @@ let theme = registry.active_owned().unwrap();
 
 Hosts register additional `RegisteredTheme` packs and call `cx.notify()` after switching. Pack color tokens are resolved from the runtime registry; spacing, radii, typography, shadows, and motion in GPUI continue to come from the generated default pack schema.
 
+### Component runtime and callbacks
+
+HTMX and plain web targets add `components.js`, exposing `window.TresorComponents`. Mount it with a handler map of user functions:
+
+```js
+const controller = TresorComponents.mount(document, {
+  handlers: {
+    buttonAction: (payload) => saveTheme(payload),
+    toggleChange: ({ checked, name }) => updateSetting(name, checked),
+    pageChange: ({ page }) => loadPage(page),
+    settingsChange: (payload) => saveSettings(payload),
+  },
+  onEvent: (entry) => console.log(entry),
+  onError: (error) => console.error(error),
+});
+// call a handler from server/other code:
+controller.invoke("buttonAction", { action: "generate" });
+```
+
+- Markup uses declarative attributes: `data-tresor-action`, `data-tresor-component` (`tabs`, `palette`, `table`, `pagination`, `file-tree`, `settings`, `segmented`, `toolbar`, `modal`), `data-tresor-toggle`, `data-tresor-select`, `data-tresor-input`, `data-tresor-slider`, `data-tresor-modal-open`, `data-tresor-modal-close`, `data-tresor-settings-search`, and `data-tresor-handler="fnName"`.
+- Handlers resolve only from the explicit map — no `eval` or inline JS. Missing handlers are reported with `handled: false` in the event stream.
+- Components keep internal UI state (active tabs/pages/rows, expanded folders, selected chart marks, modal open state, settings filters/modes/reset, palette filtering) and dispatch bubbling DOM events (`trs:change`, `trs:<handlerName>`) for HTMX or other listeners.
+- Callback errors are isolated: they are reported through `onError`/`onEvent` without breaking UI state.
+- The generated test page mounts a demo handler map and shows every invocation in the **Callback log** panel.
+
 ## Theme file
 
 `tresor.yaml` uses schema version `1`. Unknown fields and duplicate keys are errors. Diagnostics include file, line, column, and token path.

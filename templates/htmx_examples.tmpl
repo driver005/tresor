@@ -230,6 +230,18 @@
     .demo-donut-cell { display: flex; flex: 0.85 1 280px; min-width: 0; height: 360px; }
     .demo-heatmap-cell { display: flex; flex: 1.1 1 340px; min-width: 0; height: 360px; }
     .demo-settings-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 660px; }
+    .demo-log-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 172px; }
+    .demo-log { display: flex; flex: 1 1 auto; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 10px 12px; overflow: hidden; background-color: var(--trs-color-surface); border: 1px solid var(--trs-color-border); border-radius: var(--trs-radius-md); }
+    .demo-log-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--trs-color-text-muted); font-family: var(--trs-font-family-mono); font-size: 10px; }
+    .demo-log-actions { display: flex; align-items: center; gap: 8px; }
+    .demo-log-clear-cell { display: flex; width: 62px; height: 24px; min-width: 0; }
+    .demo-log-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; overflow-y: auto; font-family: var(--trs-font-family-mono); font-size: 10px; line-height: 1.5; }
+    .demo-log-empty { color: var(--trs-color-text-muted); }
+    .demo-log-entry { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; color: var(--trs-color-text); }
+    .demo-log-entry code { color: var(--trs-color-primary); font-family: inherit; }
+    .demo-log-entry span { color: var(--trs-color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .demo-log-entry--error code { color: var(--trs-color-danger); }
+    .trs-settings__json { display: block; flex: 1 1 auto; min-width: 0; min-height: 0; margin: 0; padding: var(--trs-spacing-md); overflow: auto; white-space: pre; color: var(--trs-color-text-muted); background-color: var(--trs-color-background); border: 1px solid var(--trs-color-border); border-radius: var(--trs-radius-sm); font-family: var(--trs-font-family-mono); font-size: 11px; line-height: 1.55; }
     .demo-suite-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
     .demo-datatable-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 300px; }
     .demo-pagination-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 44px; }
@@ -376,7 +388,7 @@
         </div>
 
         <div class="trs-workspace">
-          <aside class="trs-sidebar" aria-label="Project files">
+          <aside class="trs-sidebar" aria-label="Project files" data-tresor-component="sidebar-tree" data-tresor-handler="sideTreeSelect">
             <div class="trs-sidebar__title"><span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg>Project</span><span class="trs-keycap">⌘B</span></div>
             <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">{{.themeName}}</span></button>
             <button class="trs-tree-row trs-tree-row--active" type="button" aria-current="true"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span><span class="trs-tree-row__count">M</span></button>
@@ -392,11 +404,11 @@
           </aside>
 
           <section class="trs-main" aria-label="Editor">
-            <div class="trs-tabs" role="tablist" aria-label="Open files">
-              <button class="trs-tab trs-tab--active" type="button" role="tab" aria-selected="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>theme.yaml<span class="trs-tab__close" aria-hidden="true">×</span></button>
-              <button class="trs-tab" type="button" role="tab" aria-selected="false"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>styles.css<span class="trs-tab__close" aria-hidden="true">×</span></button>
-              <button class="trs-tab" type="button" role="tab" aria-selected="false"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>theme.ts<span class="trs-tab__close" aria-hidden="true">×</span></button>
-              <button class="trs-tab" type="button" role="tab" aria-selected="false"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>Button.tsx<span class="trs-tab__close" aria-hidden="true">×</span></button>
+            <div class="trs-tabs" role="tablist" aria-label="Open files" data-tresor-component="tabs" data-tresor-handler="tabChange">
+              <button class="trs-tab trs-tab--active" type="button" role="tab" aria-selected="true" data-tresor-tab="theme.yaml"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>theme.yaml<span class="trs-tab__close" aria-hidden="true">×</span></button>
+              <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="styles.css"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>styles.css<span class="trs-tab__close" aria-hidden="true">×</span></button>
+              <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="theme.ts"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>theme.ts<span class="trs-tab__close" aria-hidden="true">×</span></button>
+              <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="Button.tsx"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>Button.tsx<span class="trs-tab__close" aria-hidden="true">×</span></button>
             </div>
             <div class="trs-breadcrumbs" aria-label="Breadcrumb">
               <span>{{.themeName}}</span><span>/</span><span>theme.yaml</span><span>/</span><span>semanticColors</span>
@@ -431,19 +443,19 @@
           <aside class="trs-panel" aria-label="Command palette and controls">
             <div class="trs-panel__title"><span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-command"></use></svg>Command palette</span><span class="trs-keycap">⌘K</span></div>
             <div class="demo-palette-cell">
-              <div class="trs-palette" role="group" aria-label="Command palette preview">
+              <div class="trs-palette" role="group" aria-label="Command palette preview" data-tresor-component="palette" data-tresor-handler="paletteSelect">
                 <div class="trs-palette__search">
                   <svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg>
                   <input class="trs-palette__input" type="text" placeholder="Type a command or search…" aria-label="Search commands">
                 </div>
                 <div class="trs-palette__list">
-                  <button class="trs-palette__item trs-palette__item--active" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span class="trs-palette__label">Generate design system</span><span class="trs-keycap">⌘G</span></button>
-                  <button class="trs-palette__item" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-palette__label">Open theme.yaml</span><span class="trs-keycap">⌘P</span></button>
-                  <button class="trs-palette__item" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-moon"></use></svg><span class="trs-palette__label">Switch color mode</span><span class="trs-keycap">⌘⇧D</span></button>
+                  <button class="trs-palette__item trs-palette__item--active" type="button" data-tresor-palette-item="Generate design system"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span class="trs-palette__label">Generate design system</span><span class="trs-keycap">⌘G</span></button>
+                  <button class="trs-palette__item" type="button" data-tresor-palette-item="Open theme.yaml"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-palette__label">Open theme.yaml</span><span class="trs-keycap">⌘P</span></button>
+                  <button class="trs-palette__item" type="button" data-tresor-palette-item="Switch color mode"><svg class="trs-icon" aria-hidden="true"><use href="#i-moon"></use></svg><span class="trs-palette__label">Switch color mode</span><span class="trs-keycap">⌘⇧D</span></button>
                   <span class="trs-palette__group">Targets</span>
-                  <button class="trs-palette__item" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-palette__label">Generate Svelte</span><span class="trs-keycap">S</span></button>
-                  <button class="trs-palette__item" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-palette__label">Generate React</span><span class="trs-keycap">R</span></button>
-                  <button class="trs-palette__item" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="trs-palette__label">Generate GPUI</span><span class="trs-keycap">G</span></button>
+                  <button class="trs-palette__item" type="button" data-tresor-palette-item="Generate Svelte"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-palette__label">Generate Svelte</span><span class="trs-keycap">S</span></button>
+                  <button class="trs-palette__item" type="button" data-tresor-palette-item="Generate React"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-palette__label">Generate React</span><span class="trs-keycap">R</span></button>
+                  <button class="trs-palette__item" type="button" data-tresor-palette-item="Generate GPUI"><svg class="trs-icon" aria-hidden="true"><use href="#i-settings"></use></svg><span class="trs-palette__label">Generate GPUI</span><span class="trs-keycap">G</span></button>
                 </div>
               </div>
             </div>
@@ -451,14 +463,14 @@
               <span class="demo-panel-block-title demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg>Editor</span>
               <div class="demo-toggle-row">
                 <label class="trs-toggle">
-                  <input class="trs-toggle__input" type="checkbox" checked>
+                  <input class="trs-toggle__input" type="checkbox" checked data-tresor-toggle data-tresor-handler="toggleChange">
                   <span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span>
                   <span class="trs-toggle__label">Format on save</span>
                 </label>
               </div>
               <div class="demo-toggle-row">
                 <label class="trs-toggle">
-                  <input class="trs-toggle__input" type="checkbox">
+                  <input class="trs-toggle__input" type="checkbox" data-tresor-toggle data-tresor-handler="toggleChange">
                   <span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span>
                   <span class="trs-toggle__label">Minimap</span>
                 </label>
@@ -506,17 +518,17 @@
                 <p class="trs-text-body-sm demo-card-text">Flat, compact, and sized for toolbars.</p>
               </div>
               <div class="demo-btn-row">
-                <div class="demo-btn-cell"><button class="trs-button trs-button--primary trs-button--md" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate</button></div>
-                <div class="demo-btn-cell"><button class="trs-button trs-button--secondary trs-button--md" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Preview</button></div>
-                <div class="demo-btn-cell"><button class="trs-button trs-button--ghost trs-button--md" type="button"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Cancel</button></div>
+                <div class="demo-btn-cell"><button class="trs-button trs-button--primary trs-button--md" type="button" data-tresor-action="generate" data-tresor-handler="buttonAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate</button></div>
+                <div class="demo-btn-cell"><button class="trs-button trs-button--secondary trs-button--md" type="button" data-tresor-action="preview" data-tresor-handler="buttonAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Preview</button></div>
+                <div class="demo-btn-cell"><button class="trs-button trs-button--ghost trs-button--md" type="button" data-tresor-action="cancel" data-tresor-handler="buttonAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Cancel</button></div>
               </div>
               <div class="demo-btn-row demo-btn-row--sizes">
-                <div class="demo-btn-cell demo-btn-cell--sm"><button class="trs-button trs-button--primary trs-button--sm" type="button">Small</button></div>
-                <div class="demo-btn-cell"><button class="trs-button trs-button--outline trs-button--md" type="button">Medium</button></div>
-                <div class="demo-btn-cell demo-btn-cell--lg"><button class="trs-button trs-button--secondary trs-button--lg" type="button">Large</button></div>
+                <div class="demo-btn-cell demo-btn-cell--sm"><button class="trs-button trs-button--primary trs-button--sm" type="button" data-tresor-action="size:sm" data-tresor-handler="buttonAction">Small</button></div>
+                <div class="demo-btn-cell"><button class="trs-button trs-button--outline trs-button--md" type="button" data-tresor-action="size:md" data-tresor-handler="buttonAction">Medium</button></div>
+                <div class="demo-btn-cell demo-btn-cell--lg"><button class="trs-button trs-button--secondary trs-button--lg" type="button" data-tresor-action="size:lg" data-tresor-handler="buttonAction">Large</button></div>
               </div>
               <div class="demo-btn-row">
-                <div class="demo-btn-cell"><button class="trs-button trs-button--danger trs-button--md" type="button">Delete</button></div>
+                <div class="demo-btn-cell"><button class="trs-button trs-button--danger trs-button--md" type="button" data-tresor-action="delete" data-tresor-handler="buttonAction">Delete</button></div>
                 <div class="demo-btn-cell"><button class="trs-button trs-button--primary trs-button--md" type="button" disabled>Disabled</button></div>
               </div>
             </div>
@@ -535,20 +547,20 @@
                 <div class="demo-input-cell">
                   <div class="trs-input trs-input--md">
                     <svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg>
-                    <input class="trs-input__control" id="demo-command" type="text" placeholder="Generate target…" autocomplete="off">
+                    <input class="trs-input__control" id="demo-command" type="text" placeholder="Generate target…" autocomplete="off" data-tresor-input data-tresor-handler="inputChange">
                   </div>
                 </div>
               </div>
               <div class="demo-toggle-row">
                 <label class="trs-toggle">
-                  <input class="trs-toggle__input" type="checkbox" checked>
+                  <input class="trs-toggle__input" type="checkbox" checked data-tresor-toggle data-tresor-handler="toggleChange">
                   <span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span>
                   <span class="trs-toggle__label">Format on save</span>
                 </label>
               </div>
               <div class="demo-toggle-row">
                 <label class="trs-toggle">
-                  <input class="trs-toggle__input" type="checkbox">
+                  <input class="trs-toggle__input" type="checkbox" data-tresor-toggle data-tresor-handler="toggleChange">
                   <span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span>
                   <span class="trs-toggle__label">Minimap</span>
                 </label>
@@ -644,43 +656,43 @@
         </div>
 
         <div class="demo-buffer-cell">
-          <div class="trs-buffer-list" role="group" aria-label="Open buffers">
+          <div class="trs-buffer-list" role="group" aria-label="Open buffers" data-tresor-handler="bufferSelect">
             <div class="trs-buffer-list__header">
               <span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-list-filter"></use></svg>Open buffers</span>
               <span class="demo-badge-cell"><span class="trs-badge trs-badge--primary trs-badge--sm">6</span></span>
             </div>
             <div class="trs-buffer-list__items" role="listbox" aria-label="Buffers">
-              <button class="trs-buffer-list__item trs-buffer-list__item--active" type="button" role="option" aria-selected="true">
+              <button data-tresor-buffer-item="theme.yaml" class="trs-buffer-list__item trs-buffer-list__item--active" type="button" role="option" aria-selected="true">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>
                 <span class="trs-buffer-list__name">theme.yaml</span>
                 <span class="trs-buffer-list__path">tresor</span>
                 <span class="trs-buffer-list__meta"><span class="trs-buffer-list__dirty" title="Modified"></span><span class="trs-keycap">1</span></span>
               </button>
-              <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
+              <button data-tresor-buffer-item="styles.css" class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>
                 <span class="trs-buffer-list__name">styles.css</span>
                 <span class="trs-buffer-list__path">htmx</span>
                 <span class="trs-buffer-list__meta"><span class="trs-keycap">2</span></span>
               </button>
-              <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
+              <button data-tresor-buffer-item="theme.ts" class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>
                 <span class="trs-buffer-list__name">theme.ts</span>
                 <span class="trs-buffer-list__path">react</span>
                 <span class="trs-buffer-list__meta"><span class="trs-keycap">3</span></span>
               </button>
-              <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
+              <button data-tresor-buffer-item="Button.tsx" class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>
                 <span class="trs-buffer-list__name">Button.tsx</span>
                 <span class="trs-buffer-list__path">react</span>
                 <span class="trs-buffer-list__meta"><span class="trs-buffer-list__dirty" title="Modified"></span><span class="trs-keycap">4</span></span>
               </button>
-              <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
+              <button data-tresor-buffer-item="Button.svelte" class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>
                 <span class="trs-buffer-list__name">Button.svelte</span>
                 <span class="trs-buffer-list__path">svelte</span>
                 <span class="trs-buffer-list__meta"><span class="trs-keycap">5</span></span>
               </button>
-              <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
+              <button data-tresor-buffer-item="theme.rs" class="trs-buffer-list__item" type="button" role="option" aria-selected="false">
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>
                 <span class="trs-buffer-list__name">theme.rs</span>
                 <span class="trs-buffer-list__path">gpui</span>
@@ -691,27 +703,27 @@
         </div>
 
         <div class="demo-file-tree-cell">
-          <div class="trs-file-tree" role="tree" aria-label="Treemacs side file tree">
+          <div class="trs-file-tree" role="tree" aria-label="Treemacs side file tree" data-tresor-component="file-tree" data-tresor-handler="treeSelect">
             <div class="trs-file-tree__header">
               <span class="trs-file-tree__title"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg>Project</span>
               <span class="trs-file-tree__actions">
-                <button class="trs-file-tree__action" type="button" aria-label="New file"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
-                <button class="trs-file-tree__action" type="button" aria-label="Collapse folders"><svg class="trs-icon" aria-hidden="true"><use href="#i-list-filter"></use></svg></button>
-                <button class="trs-file-tree__action" type="button" aria-label="Refresh files"><svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button>
+                <button class="trs-file-tree__action" type="button" aria-label="New file" data-tresor-tree-action="new"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></button>
+                <button class="trs-file-tree__action" type="button" aria-label="Collapse folders" data-tresor-tree-action="collapse"><svg class="trs-icon" aria-hidden="true"><use href="#i-list-filter"></use></svg></button>
+                <button class="trs-file-tree__action" type="button" aria-label="Refresh files" data-tresor-tree-action="refresh"><svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button>
               </span>
             </div>
             <div class="trs-file-tree__body" role="group">
-              <div class="trs-tree-row trs-file-tree__row trs-file-tree__row--root" role="treeitem" aria-level="1" aria-expanded="true" tabindex="0"><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">tresor</span></div>
-              <div class="trs-tree-row trs-file-tree__row trs-tree-row--active" role="treeitem" aria-level="2" aria-selected="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span><span class="trs-tree-row__count trs-tree-row__count--modified" title="modified">M</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-tree-row__label">styles.css</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" aria-expanded="false" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder"></use></svg><span class="trs-tree-row__label">generated</span><span class="trs-tree-row__count">4</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" aria-expanded="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">assets</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" aria-expanded="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">icons</span><span class="trs-tree-row__count">39</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="4" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-search"></use></svg><span class="trs-tree-row__label">search.svg</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="4" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">folder-open.svg</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">LICENSE</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">README.md</span><span class="trs-tree-row__count trs-tree-row__count--added" title="added">A</span></div>
-              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">.tresor-manifest.json</span><span class="trs-tree-row__count trs-tree-row__count--modified" title="modified">M</span></div>
+              <div class="trs-tree-row trs-file-tree__row trs-file-tree__row--root" role="treeitem" aria-level="1" data-tresor-depth="0" data-tresor-tree-row="tresor" aria-expanded="true" tabindex="0"><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">tresor</span></div>
+              <div class="trs-tree-row trs-file-tree__row trs-tree-row--active" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="theme.yaml" aria-selected="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span><span class="trs-tree-row__count trs-tree-row__count--modified" title="modified">M</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="styles.css" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-tree-row__label">styles.css</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="generated" aria-expanded="false" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder"></use></svg><span class="trs-tree-row__label">generated</span><span class="trs-tree-row__count">4</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="assets" aria-expanded="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">assets</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" data-tresor-depth="2" data-tresor-tree-row="icons" aria-expanded="true" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron trs-file-tree__chevron--open" aria-hidden="true"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">icons</span><span class="trs-tree-row__count">39</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="4" data-tresor-depth="3" data-tresor-tree-row="search.svg" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-search"></use></svg><span class="trs-tree-row__label">search.svg</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="4" data-tresor-depth="3" data-tresor-tree-row="folder-open.svg" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">folder-open.svg</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" data-tresor-depth="2" data-tresor-tree-row="LICENSE" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">LICENSE</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="README.md" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">README.md</span><span class="trs-tree-row__count trs-tree-row__count--added" title="added">A</span></div>
+              <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row=".tresor-manifest.json" tabindex="0"><span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">.tresor-manifest.json</span><span class="trs-tree-row__count trs-tree-row__count--modified" title="modified">M</span></div>
             </div>
             <div class="trs-file-tree__footer">
               <span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-git-branch"></use></svg>main</span>
@@ -730,7 +742,7 @@
       </div>
       <div class="demo-diagnostics-grid">
         <div class="demo-chart-cell">
-          <div class="trs-chart" role="group" aria-label="Generated files chart">
+          <div class="trs-chart" role="group" aria-label="Generated files chart" data-tresor-handler="chartSelect">
             <div class="trs-chart__head">
               <div class="trs-chart__titles">
                 <span class="trs-chart__title">Generated files</span>
@@ -739,12 +751,12 @@
               <span class="trs-chart__value">311</span>
             </div>
             <div class="trs-chart__plot" role="img" aria-label="Generated files by target: htmx 44, svelte 58, react 55, native 54, expo 54, gpui 46">
-              <div class="trs-chart__col" title="htmx · 44 files"><span class="trs-chart__bar trs-chart__bar--info" style="height: 76%"></span></div>
-              <div class="trs-chart__col" title="svelte · 58 files"><span class="trs-chart__bar trs-chart__bar--accent" style="height: 100%"></span></div>
-              <div class="trs-chart__col" title="react · 55 files"><span class="trs-chart__bar trs-chart__bar--success" style="height: 95%"></span></div>
-              <div class="trs-chart__col" title="react-native · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
-              <div class="trs-chart__col" title="expo · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
-              <div class="trs-chart__col" title="gpui · 46 files"><span class="trs-chart__bar trs-chart__bar--danger" style="height: 79%"></span></div>
+              <div class="trs-chart__col" title="htmx · 44 files" data-tresor-chart-value="htmx · 44 files"><span class="trs-chart__bar trs-chart__bar--info" style="height: 76%"></span></div>
+              <div class="trs-chart__col" title="svelte · 58 files" data-tresor-chart-value="svelte · 58 files"><span class="trs-chart__bar trs-chart__bar--accent" style="height: 100%"></span></div>
+              <div class="trs-chart__col" title="react · 55 files" data-tresor-chart-value="react · 55 files"><span class="trs-chart__bar trs-chart__bar--success" style="height: 95%"></span></div>
+              <div class="trs-chart__col" title="react-native · 54 files" data-tresor-chart-value="react-native · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
+              <div class="trs-chart__col" title="expo · 54 files" data-tresor-chart-value="expo · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
+              <div class="trs-chart__col" title="gpui · 46 files" data-tresor-chart-value="gpui · 46 files"><span class="trs-chart__bar trs-chart__bar--danger" style="height: 79%"></span></div>
             </div>
             <div class="trs-chart__labels" aria-hidden="true">
               <span class="trs-chart__label">htmx</span>
@@ -758,24 +770,24 @@
         </div>
 
         <div class="demo-spark-cell">
-          <div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline">
+          <div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline" data-tresor-handler="chartSelect">
             <div class="trs-sparkline__head">
               <span class="trs-sparkline__title">generate all · last 12 runs</span>
               <span class="trs-sparkline__value">122 ms</span>
             </div>
             <div class="trs-sparkline__plot" role="img" aria-label="Generation time trending down from 180 milliseconds to 122 milliseconds over 12 runs">
-              <span class="trs-sparkline__bar" style="height: 100%"></span>
-              <span class="trs-sparkline__bar" style="height: 92%"></span>
-              <span class="trs-sparkline__bar" style="height: 96%"></span>
-              <span class="trs-sparkline__bar" style="height: 83%"></span>
-              <span class="trs-sparkline__bar" style="height: 88%"></span>
-              <span class="trs-sparkline__bar" style="height: 79%"></span>
-              <span class="trs-sparkline__bar" style="height: 82%"></span>
-              <span class="trs-sparkline__bar" style="height: 73%"></span>
-              <span class="trs-sparkline__bar" style="height: 78%"></span>
-              <span class="trs-sparkline__bar" style="height: 70%"></span>
-              <span class="trs-sparkline__bar" style="height: 74%"></span>
-              <span class="trs-sparkline__bar" style="height: 68%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 100%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 92%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 96%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 83%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 88%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 79%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 82%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 73%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 78%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 70%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 74%"></span>
+              <span class="trs-sparkline__bar" data-tresor-chart-value="run" style="height: 68%"></span>
             </div>
           </div>
         </div>
@@ -793,7 +805,7 @@
               </span>
             </div>
             <div class="trs-diagnostics__list">
-              <button class="trs-diagnostics__item trs-diagnostics__item--error" type="button" data-severity="error">
+              <button class="trs-diagnostics__item trs-diagnostics__item--error" type="button" data-severity="error" data-tresor-action="diagnostic" data-tresor-handler="diagnosticSelect">
                 <span class="trs-diagnostics__severity" aria-hidden="true">✕</span>
                 <span class="trs-diagnostics__body">
                   <span class="trs-diagnostics__message">Unexpected token in semantic color reference</span>
@@ -801,7 +813,7 @@
                   <span class="trs-diagnostics__snippet">dark: "{colors.mocha-blue"</span>
                 </span>
               </button>
-              <button class="trs-diagnostics__item trs-diagnostics__item--warning" type="button" data-severity="warning">
+              <button class="trs-diagnostics__item trs-diagnostics__item--warning" type="button" data-severity="warning" data-tresor-action="diagnostic" data-tresor-handler="diagnosticSelect">
                 <span class="trs-diagnostics__severity" aria-hidden="true">!</span>
                 <span class="trs-diagnostics__body">
                   <span class="trs-diagnostics__message">Unused semantic token <code>accentSoft</code></span>
@@ -809,7 +821,7 @@
                   <span class="trs-diagnostics__snippet">accentSoft: "{colors.mocha-surface1}"</span>
                 </span>
               </button>
-              <button class="trs-diagnostics__item trs-diagnostics__item--info" type="button" data-severity="info">
+              <button class="trs-diagnostics__item trs-diagnostics__item--info" type="button" data-severity="info" data-tresor-action="diagnostic" data-tresor-handler="diagnosticSelect">
                 <span class="trs-diagnostics__severity" aria-hidden="true">i</span>
                 <span class="trs-diagnostics__body">
                   <span class="trs-diagnostics__message">3 targets regenerated from theme.yaml</span>
@@ -817,7 +829,7 @@
                   <span class="trs-diagnostics__snippet">htmx · react · gpui</span>
                 </span>
               </button>
-              <button class="trs-diagnostics__item trs-diagnostics__item--hint" type="button" data-severity="hint">
+              <button class="trs-diagnostics__item trs-diagnostics__item--hint" type="button" data-severity="hint" data-tresor-action="diagnostic" data-tresor-handler="diagnosticSelect">
                 <span class="trs-diagnostics__severity" aria-hidden="true">›</span>
                 <span class="trs-diagnostics__body">
                   <span class="trs-diagnostics__message">Use <code>tresor generate all --check</code> in CI</span>
@@ -829,7 +841,7 @@
           </div>
         </div>
         <div class="demo-line-cell">
-          <div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart">
+          <div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart" data-tresor-handler="chartSelect">
             <div class="trs-chart__head">
               <div class="trs-chart__titles">
                 <span class="trs-chart__title">Generation duration</span>
@@ -842,14 +854,14 @@
                 <line class="trs-line-chart__grid" x1="0" y1="20" x2="100" y2="20"></line>
                 <polygon class="trs-line-chart__area" points="0,40 2.00,5.00 15.71,7.67 29.43,10.33 43.14,8.91 56.86,12.11 70.57,13.18 84.29,14.60 98.00,15.31 100,40"></polygon>
                 <polyline class="trs-line-chart__line" points="2.00,5.00 15.71,7.67 29.43,10.33 43.14,8.91 56.86,12.11 70.57,13.18 84.29,14.60 98.00,15.31"></polyline>
-            <circle class="trs-line-chart__dot" cx="2.00" cy="5.00" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="15.71" cy="7.67" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="29.43" cy="10.33" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="43.14" cy="8.91" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="56.86" cy="12.11" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="70.57" cy="13.18" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="84.29" cy="14.60" r="1.4"></circle>
-            <circle class="trs-line-chart__dot" cx="98.00" cy="15.31" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="2.00" cy="5.00" r="1.4" data-tresor-chart-value="run 2.00"></circle>
+            <circle class="trs-line-chart__dot" cx="15.71" cy="7.67" r="1.4" data-tresor-chart-value="run 15.71"></circle>
+            <circle class="trs-line-chart__dot" cx="29.43" cy="10.33" r="1.4" data-tresor-chart-value="run 29.43"></circle>
+            <circle class="trs-line-chart__dot" cx="43.14" cy="8.91" r="1.4" data-tresor-chart-value="run 43.14"></circle>
+            <circle class="trs-line-chart__dot" cx="56.86" cy="12.11" r="1.4" data-tresor-chart-value="run 56.86"></circle>
+            <circle class="trs-line-chart__dot" cx="70.57" cy="13.18" r="1.4" data-tresor-chart-value="run 70.57"></circle>
+            <circle class="trs-line-chart__dot" cx="84.29" cy="14.60" r="1.4" data-tresor-chart-value="run 84.29"></circle>
+            <circle class="trs-line-chart__dot" cx="98.00" cy="15.31" r="1.4" data-tresor-chart-value="run 98.00"></circle>
               </svg>
             </div>
             <div class="trs-chart__labels" aria-hidden="true">
@@ -866,7 +878,7 @@
         </div>
 
         <div class="demo-donut-cell">
-          <div class="trs-donut" role="group" aria-label="Generated targets share">
+          <div class="trs-donut" role="group" aria-label="Generated targets share" data-tresor-handler="chartSelect">
             <div class="trs-donut__head">
               <div class="trs-chart__titles">
                 <span class="trs-donut__title">Target share</span>
@@ -878,18 +890,18 @@
                 <div class="trs-donut__hole"><span class="trs-donut__center-value">6</span><span class="trs-donut__center-label">targets</span></div>
               </div>
               <div class="trs-donut__legend">
-                <div class="trs-donut__legend-item"><span class="trs-donut__swatch"></span><span class="trs-donut__legend-label">React</span><span class="trs-donut__legend-value">57</span></div>
-                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--accent"></span><span class="trs-donut__legend-label">Svelte</span><span class="trs-donut__legend-value">61</span></div>
-                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--success"></span><span class="trs-donut__legend-label">GPUI</span><span class="trs-donut__legend-value">46</span></div>
-                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--info"></span><span class="trs-donut__legend-label">HTMX</span><span class="trs-donut__legend-value">44</span></div>
-                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--warning"></span><span class="trs-donut__legend-label">Native</span><span class="trs-donut__legend-value">56</span></div>
+                <div class="trs-donut__legend-item" data-tresor-chart-value="React: 57"><span class="trs-donut__swatch"></span><span class="trs-donut__legend-label">React</span><span class="trs-donut__legend-value">57</span></div>
+                <div class="trs-donut__legend-item" data-tresor-chart-value="Svelte: 61"><span class="trs-donut__swatch trs-donut__swatch--accent"></span><span class="trs-donut__legend-label">Svelte</span><span class="trs-donut__legend-value">61</span></div>
+                <div class="trs-donut__legend-item" data-tresor-chart-value="GPUI: 46"><span class="trs-donut__swatch trs-donut__swatch--success"></span><span class="trs-donut__legend-label">GPUI</span><span class="trs-donut__legend-value">46</span></div>
+                <div class="trs-donut__legend-item" data-tresor-chart-value="HTMX: 44"><span class="trs-donut__swatch trs-donut__swatch--info"></span><span class="trs-donut__legend-label">HTMX</span><span class="trs-donut__legend-value">44</span></div>
+                <div class="trs-donut__legend-item" data-tresor-chart-value="Native: 56"><span class="trs-donut__swatch trs-donut__swatch--warning"></span><span class="trs-donut__legend-label">Native</span><span class="trs-donut__legend-value">56</span></div>
               </div>
             </div>
           </div>
         </div>
 
         <div class="demo-heatmap-cell">
-          <div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap">
+          <div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap" data-tresor-handler="chartSelect">
             <div class="trs-heatmap__head">
               <div class="trs-chart__titles">
                 <span class="trs-heatmap__title">Target activity</span>
@@ -899,10 +911,10 @@
             </div>
             <div class="trs-heatmap__grid" role="img" aria-label="Activity heatmap for htmx, svelte, react across Monday to Friday">
               <div class="trs-heatmap__row"><span class="trs-heatmap__corner"></span><span class="trs-heatmap__collabel">Mon</span><span class="trs-heatmap__collabel">Tue</span><span class="trs-heatmap__collabel">Wed</span><span class="trs-heatmap__collabel">Thu</span><span class="trs-heatmap__collabel">Fri</span></div>
-              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">htmx</span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Mon · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Tue · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Wed · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Thu · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Fri · 4"></span></div>
-              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">svelte</span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Mon · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Wed · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Thu · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Fri · 5"></span></div>
-              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">react</span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Mon · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Wed · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Fri · 3"></span></div>
-              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">gpui</span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Mon · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Tue · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Wed · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Fri · 2"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">htmx</span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Mon · 4" data-tresor-chart-value="Mon · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Tue · 2" data-tresor-chart-value="Tue · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Wed · 3" data-tresor-chart-value="Wed · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Thu · 5" data-tresor-chart-value="Thu · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Fri · 4" data-tresor-chart-value="Fri · 4"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">svelte</span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Mon · 5" data-tresor-chart-value="Mon · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4" data-tresor-chart-value="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Wed · 4" data-tresor-chart-value="Wed · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Thu · 3" data-tresor-chart-value="Thu · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Fri · 5" data-tresor-chart-value="Fri · 5"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">react</span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Mon · 3" data-tresor-chart-value="Mon · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4" data-tresor-chart-value="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Wed · 5" data-tresor-chart-value="Wed · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4" data-tresor-chart-value="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Fri · 3" data-tresor-chart-value="Fri · 3"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">gpui</span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Mon · 2" data-tresor-chart-value="Mon · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Tue · 3" data-tresor-chart-value="Tue · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Wed · 2" data-tresor-chart-value="Wed · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4" data-tresor-chart-value="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Fri · 2" data-tresor-chart-value="Fri · 2"></span></div>
             </div>
           </div>
         </div>
@@ -916,7 +928,7 @@
       </div>
       <div class="demo-suite-grid">
         <div class="demo-datatable-cell">
-          <div class="trs-data-table" role="table" aria-label="Generated targets">
+          <div class="trs-data-table" role="table" aria-label="Generated targets" data-tresor-component="table" data-tresor-handler="rowSelect">
             <div class="trs-data-table__row trs-data-table__row--head" role="row">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="columnheader">Target</span>
               <span class="trs-data-table__cell" role="columnheader">Files</span>
@@ -924,35 +936,35 @@
               <span class="trs-data-table__cell trs-data-table__cell--num" role="columnheader">Size</span>
               <span class="trs-data-table__cell trs-data-table__cell--center" role="columnheader">Status</span>
             </div>
-            <div class="trs-data-table__row trs-data-table__row--selected trs-data-table__row--clickable" role="row" aria-selected="true" tabindex="0">
+            <div data-tresor-row="htmx" class="trs-data-table__row trs-data-table__row--selected trs-data-table__row--clickable" role="row" aria-selected="true" tabindex="0">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>htmx</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">44</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">6.4 KB</span>
               <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
             </div>
-            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+            <div data-tresor-row="svelte" class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>svelte</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">61</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">23</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">8.1 KB</span>
               <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
             </div>
-            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+            <div data-tresor-row="react" class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>react</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">57</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">9.2 KB</span>
               <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
             </div>
-            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+            <div data-tresor-row="react-native" class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>react-native</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">56</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">20</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">11.4 KB</span>
               <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
             </div>
-            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+            <div data-tresor-row="gpui" class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
               <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>gpui</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">46</span>
               <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">17</span>
@@ -967,17 +979,17 @@
         </div>
 
         <div class="demo-pagination-cell">
-          <div class="trs-pagination" role="navigation" aria-label="Pagination example">
-            <span>Page 1 of 6 · 311 files</span>
+          <div class="trs-pagination" role="navigation" aria-label="Pagination example" data-tresor-component="pagination" data-tresor-handler="pageChange" data-tresor-page-count="6">
+            <span data-tresor-page-info>Page 1 of 6 · 311 files</span>
             <span class="trs-pagination__pages">
-              <button class="trs-pagination__nav" type="button" disabled>Prev</button>
-              <button class="trs-pagination__page trs-pagination__page--active" type="button" aria-current="page">1</button>
-              <button class="trs-pagination__page" type="button">2</button>
-              <button class="trs-pagination__page" type="button">3</button>
-              <button class="trs-pagination__page" type="button">4</button>
-              <button class="trs-pagination__page" type="button">5</button>
-              <button class="trs-pagination__page" type="button">6</button>
-              <button class="trs-pagination__nav" type="button">Next</button>
+              <button class="trs-pagination__nav" type="button" data-tresor-page="prev" disabled>Prev</button>
+              <button class="trs-pagination__page trs-pagination__page--active" type="button" aria-current="page" data-tresor-page-number="1">1</button>
+              <button class="trs-pagination__page" type="button" data-tresor-page-number="2">2</button>
+              <button class="trs-pagination__page" type="button" data-tresor-page-number="3">3</button>
+              <button class="trs-pagination__page" type="button" data-tresor-page-number="4">4</button>
+              <button class="trs-pagination__page" type="button" data-tresor-page-number="5">5</button>
+              <button class="trs-pagination__page" type="button" data-tresor-page-number="6">6</button>
+              <button class="trs-pagination__nav" type="button" data-tresor-page="next">Next</button>
             </span>
           </div>
         </div>
@@ -993,7 +1005,7 @@
                 <label class="trs-select">
                   <span class="trs-select__label">Target</span>
                   <span class="trs-select__frame">
-                    <select class="trs-select__control" aria-label="Target">
+                    <select class="trs-select__control" aria-label="Target" data-tresor-select data-tresor-handler="selectChange">
                       <option>React</option>
                       <option>Svelte</option>
                       <option>React Native</option>
@@ -1006,25 +1018,25 @@
               <div class="demo-textarea-cell">
                 <label class="trs-textarea">
                   <span class="trs-textarea__label">Theme notes</span>
-                  <textarea class="trs-textarea__control" rows="2" placeholder="Describe this theme…" aria-label="Theme notes"></textarea>
+                  <textarea class="trs-textarea__control" rows="2" placeholder="Describe this theme…" aria-label="Theme notes" data-tresor-input data-tresor-handler="inputChange"></textarea>
                 </label>
               </div>
               <div class="demo-inline">
-                <span class="demo-check-cell"><label class="trs-checkbox"><input class="trs-checkbox__input" type="checkbox" checked><span class="trs-checkbox__box"><svg class="trs-icon" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="trs-checkbox__label">Include icons</span></label></span>
-                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode" checked><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Strict</span></label></span>
-                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Loose</span></label></span>
+                <span class="demo-check-cell"><label class="trs-checkbox"><input class="trs-checkbox__input" type="checkbox" checked data-tresor-toggle data-tresor-handler="toggleChange"><span class="trs-checkbox__box"><svg class="trs-icon" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="trs-checkbox__label">Include icons</span></label></span>
+                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode" checked data-tresor-radio data-tresor-handler="radioChange"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Strict</span></label></span>
+                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode" data-tresor-radio data-tresor-handler="radioChange"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Loose</span></label></span>
               </div>
               <div class="demo-slider-cell">
                 <label class="trs-slider">
-                  <input class="trs-slider__input" type="range" min="0" max="100" value="72" aria-label="Opacity">
+                  <input class="trs-slider__input" type="range" min="0" max="100" value="72" aria-label="Opacity" data-tresor-slider data-tresor-suffix="%" data-tresor-handler="sliderChange">
                   <span class="trs-slider__value">72%</span>
                 </label>
               </div>
               <div class="demo-segmented-cell">
-                <div class="trs-segmented" role="group" aria-label="Density">
-                  <button class="trs-segmented__item trs-segmented__item--active" type="button" aria-pressed="true">Compact</button>
-                  <button class="trs-segmented__item" type="button" aria-pressed="false">Default</button>
-                  <button class="trs-segmented__item" type="button" aria-pressed="false">Comfortable</button>
+                <div class="trs-segmented" role="group" aria-label="Density" data-tresor-component="segmented" data-tresor-handler="segmentedChange">
+                  <button class="trs-segmented__item trs-segmented__item--active" type="button" aria-pressed="button" data-tresor-segment="compact">Compact</button>
+                  <button class="trs-segmented__item" type="button" aria-pressed="button" data-tresor-segment="default">Default</button>
+                  <button class="trs-segmented__item" type="button" aria-pressed="button" data-tresor-segment="comfortable">Comfortable</button>
                 </div>
               </div>
             </div>
@@ -1039,25 +1051,25 @@
                 <p class="trs-text-body-sm demo-card-text">Modal, popover, skeleton, spinner, toolbar, and divider.</p>
               </div>
               <div class="demo-modal-cell">
-                <div class="trs-modal" role="dialog" aria-label="Regenerate targets">
+                <div class="trs-modal" id="demo-modal" role="dialog" aria-label="Regenerate targets" data-tresor-component="modal" data-tresor-handler="modalChange">
                   <div class="trs-modal__header">
                     <span class="trs-modal__title">Regenerate targets?</span>
-                    <span class="demo-badge-cell"><button class="trs-icon-button" type="button" aria-label="Close"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
+                    <span class="demo-badge-cell"><button class="trs-icon-button" type="button" aria-label="Close" data-tresor-modal-close><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
                   </div>
                   <div class="trs-modal__body">All six targets will be overwritten from theme.yaml. Locally edited files are preserved unless you force.</div>
                   <div class="trs-modal__footer">
-                    <span class="demo-modal-btn"><button class="trs-button trs-button--secondary trs-button--sm" type="button">Cancel</button></span>
-                    <span class="demo-modal-btn"><button class="trs-button trs-button--primary trs-button--sm" type="button">Generate</button></span>
+                    <span class="demo-modal-btn"><button class="trs-button trs-button--secondary trs-button--sm" type="button" data-tresor-modal-close>Cancel</button></span>
+                    <span class="demo-modal-btn"><button class="trs-button trs-button--primary trs-button--sm" type="button" data-tresor-action="generate" data-tresor-handler="buttonAction" data-tresor-modal-close>Generate</button></span>
                   </div>
                 </div>
               </div>
               <div class="demo-toolbar-cell">
-                <div class="trs-toolbar" role="toolbar" aria-label="Editor toolbar">
-                  <span class="trs-toolbar__group"><span class="demo-icon-btn-cell"><button class="trs-icon-button trs-icon-button--active" type="button" aria-label="Files"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></button></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg></button></span></span>
+                <div class="trs-toolbar" role="toolbar" aria-label="Editor toolbar" data-tresor-component="toolbar" data-tresor-handler="toolbarAction">
+                  <span class="trs-toolbar__group"><span class="demo-icon-btn-cell"><button class="trs-icon-button trs-icon-button--active" type="button" aria-label="Files" data-tresor-action="toolbar" data-tresor-toolbar-value="files"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></button></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Search" data-tresor-action="toolbar" data-tresor-toolbar-value="search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg></button></span></span>
                   <span class="trs-toolbar__separator" aria-hidden="true"></span>
                   <span class="trs-toolbar__group"><span class="demo-chip-cell"><span class="trs-chip"><span class="trs-chip__dot" aria-hidden="true"></span>main</span></span></span>
                   <span class="trs-toolbar__spacer"></span>
-                  <span class="demo-chip-cell"><span class="trs-chip trs-chip--success">Saved</span></span>
+                  <span class="demo-chip-cell"><span class="trs-chip trs-chip--success">Saved</span></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Open dialog" data-tresor-modal-open="#demo-modal"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
                 </div>
               </div>
               <div class="demo-loading-row">
@@ -1065,8 +1077,20 @@
                 <div class="demo-spinner-cell"><div class="trs-spinner"><span class="trs-spinner__ring" aria-hidden="true"></span>Generating…</div></div>
               </div>
               <div class="demo-divider-cell"><div class="trs-divider"><span class="trs-divider__line"></span>or<span class="trs-divider__line"></span></div></div>
-              <div class="demo-popover-cell"><div class="trs-popover"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
+              <div class="demo-popover-cell"><div class="trs-popover" data-tresor-popover="true" data-tresor-handler="popoverToggle"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
             </div>
+          </div>
+        </div>
+      </div>
+
+        </div>
+        <div class="demo-log-cell">
+          <div class="demo-log" aria-live="polite">
+            <div class="demo-log-head">
+              <span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg>Callback log</span>
+              <span class="demo-log-actions"><span class="demo-badge-cell"><span class="trs-badge trs-badge--accent trs-badge--sm" id="demo-log-count">0 events</span></span><span class="demo-log-clear-cell"><button class="trs-button trs-button--ghost trs-button--sm" type="button" id="demo-log-clear">Clear</button></span></span>
+            </div>
+            <div class="demo-log-list" id="demo-callback-log"><div class="demo-log-empty">Interact with any control to see user callback invocations here.</div></div>
           </div>
         </div>
       </div>
@@ -1078,31 +1102,31 @@
         <p class="trs-text-body demo-section-text">A focused settings editor with category navigation, live search, sectioned rows, inline controls, modified markers, keycaps, and a UI / JSON mode switch.</p>
       </div>
       <div class="demo-settings-cell">
-        <div class="trs-settings" role="group" aria-label="Settings editor">
+        <div class="trs-settings" role="group" aria-label="Settings editor" data-tresor-component="settings" data-tresor-handler="settingsChange">
           <aside class="trs-settings__sidebar" aria-label="Settings categories">
             <label class="trs-settings__search">
               <svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg>
-              <input class="trs-settings__search-input" type="search" placeholder="Search settings…" aria-label="Search settings">
+              <input class="trs-settings__search-input" type="search" placeholder="Search settings…" aria-label="Search settings" data-tresor-settings-search>
               <span class="trs-keycap">⌘,</span>
             </label>
             <div class="trs-settings__nav-group">
               <span class="trs-settings__nav-label">Core</span>
-              <button class="trs-settings__nav-item trs-settings__nav-item--active" type="button" aria-current="true"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg></span><span class="trs-settings__nav-label-text">Editor</span><span class="trs-settings__nav-count">7</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-palette"></use></svg></span><span class="trs-settings__nav-label-text">Appearance</span><span class="trs-settings__nav-count">4</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-command"></use></svg></span><span class="trs-settings__nav-label-text">Keymap</span><span class="trs-settings__nav-count">2</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span><span class="trs-settings__nav-label-text">Terminal</span><span class="trs-settings__nav-count">3</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></span><span class="trs-settings__nav-label-text">Diagnostics</span><span class="trs-settings__nav-count">2</span></button>
+              <button data-tresor-settings-category="editor" class="trs-settings__nav-item trs-settings__nav-item--active" type="button" aria-current="true"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg></span><span class="trs-settings__nav-label-text">Editor</span><span class="trs-settings__nav-count">7</span></button>
+              <button data-tresor-settings-category="appearance" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-palette"></use></svg></span><span class="trs-settings__nav-label-text">Appearance</span><span class="trs-settings__nav-count">4</span></button>
+              <button data-tresor-settings-category="keymap" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-command"></use></svg></span><span class="trs-settings__nav-label-text">Keymap</span><span class="trs-settings__nav-count">2</span></button>
+              <button data-tresor-settings-category="terminal" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span><span class="trs-settings__nav-label-text">Terminal</span><span class="trs-settings__nav-count">3</span></button>
+              <button data-tresor-settings-category="diagnostics" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></span><span class="trs-settings__nav-label-text">Diagnostics</span><span class="trs-settings__nav-count">2</span></button>
             </div>
             <div class="trs-settings__nav-group">
               <span class="trs-settings__nav-label">Languages</span>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">Rust</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">TypeScript</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></span><span class="trs-settings__nav-label-text">YAML</span></button>
+              <button data-tresor-settings-category="rust" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">Rust</span></button>
+              <button data-tresor-settings-category="typescript" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">TypeScript</span></button>
+              <button data-tresor-settings-category="yaml" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></span><span class="trs-settings__nav-label-text">YAML</span></button>
             </div>
             <div class="trs-settings__nav-group">
               <span class="trs-settings__nav-label">Workspace</span>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg></span><span class="trs-settings__nav-label-text">Project</span><span class="trs-settings__nav-count">6</span></button>
-              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></span><span class="trs-settings__nav-label-text">Extensions</span><span class="trs-settings__nav-count">3</span></button>
+              <button data-tresor-settings-category="project" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg></span><span class="trs-settings__nav-label-text">Project</span><span class="trs-settings__nav-count">6</span></button>
+              <button data-tresor-settings-category="extensions" class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></span><span class="trs-settings__nav-label-text">Extensions</span><span class="trs-settings__nav-count">3</span></button>
             </div>
           </aside>
           <div class="trs-settings__main">
@@ -1112,64 +1136,82 @@
                 <span class="trs-settings__subtitle">settings.json · workspace · changes save live</span>
               </div>
               <div class="trs-settings__mode" role="group" aria-label="Settings mode">
-                <button class="trs-settings__mode-item trs-settings__mode-item--active" type="button" aria-pressed="true">UI</button>
-                <button class="trs-settings__mode-item" type="button" aria-pressed="false">JSON</button>
+                <button class="trs-settings__mode-item trs-settings__mode-item--active" type="button" aria-pressed="true" data-tresor-settings-mode="ui">UI</button>
+                <button class="trs-settings__mode-item" type="button" aria-pressed="false" data-tresor-settings-mode="json">JSON</button>
+                <button class="trs-settings__mode-item" type="button" data-tresor-reset-settings>Reset</button>
               </div>
             </div>
-            <div class="trs-settings__body">
-              <div class="trs-settings__section">
+            <div class="trs-settings__body" data-tresor-settings-body>
+              <div class="trs-settings__section" data-tresor-settings-section="editor">
                 <span class="trs-settings__section-title">Editor</span>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Format on save<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Run the configured formatter when a buffer is saved.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Format on save"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Format on save" data-tresor-toggle data-tresor-handler="settingsChange"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave</span><span class="trs-settings__row-desc">Save buffers automatically when they change.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Autosave"><option>off</option><option selected>afterDelay</option><option>onFocusChange</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Autosave" data-tresor-select data-tresor-handler="settingsChange"><option>off</option><option selected>afterDelay</option><option>onFocusChange</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave delay</span><span class="trs-settings__row-desc">Milliseconds to wait after the last edit before saving.</span></span>
-                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="1000" aria-label="Autosave delay"><span class="trs-settings__suffix">ms</span></span>
+                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="1000" aria-label="Autosave delay" data-tresor-input data-tresor-handler="settingsChange"><span class="trs-settings__suffix">ms</span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Tab size</span><span class="trs-settings__row-desc">Number of spaces inserted for each tab stop.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Tab size"><option>2</option><option selected>4</option><option>8</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Tab size" data-tresor-select data-tresor-handler="settingsChange"><option>2</option><option selected>4</option><option>8</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Soft wrap<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Wrap long lines at the viewport edge.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Soft wrap"><option>off</option><option>editor_width</option><option selected>preferred_line_length</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Soft wrap" data-tresor-select data-tresor-handler="settingsChange"><option>off</option><option>editor_width</option><option selected>preferred_line_length</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Cursor blink</span><span class="trs-settings__row-desc">Blink the cursor in the active editor.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Cursor blink"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Cursor blink" data-tresor-toggle data-tresor-handler="settingsChange"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Show whitespace</span><span class="trs-settings__row-desc">Render spaces, tabs, and line endings.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" aria-label="Show whitespace"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" aria-label="Show whitespace" data-tresor-toggle data-tresor-handler="settingsChange"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
                 </div>
               </div>
-              <div class="trs-settings__section">
+              <div class="trs-settings__section" data-tresor-settings-section="diagnostics">
                 <span class="trs-settings__section-title">Diagnostics</span>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Inline diagnostics<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Show errors and warnings inline in the buffer.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Inline diagnostics"><option>off</option><option selected>on</option><option>errors_only</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Inline diagnostics" data-tresor-select data-tresor-handler="settingsChange"><option>off</option><option selected>on</option><option>errors_only</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Diagnostics debounce</span><span class="trs-settings__row-desc">Milliseconds to wait before refreshing diagnostics.</span></span>
-                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="250" aria-label="Diagnostics debounce"><span class="trs-settings__suffix">ms</span></span>
+                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="250" aria-label="Diagnostics debounce" data-tresor-input data-tresor-handler="settingsChange"><span class="trs-settings__suffix">ms</span></span>
                 </div>
               </div>
-              <div class="trs-settings__section">
+              <div class="trs-settings__section" data-tresor-settings-section="keymap">
                 <span class="trs-settings__section-title">Keymap</span>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Base keymap</span><span class="trs-settings__row-desc">Default keybindings preset for the workspace.</span></span>
-                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Base keymap"><option selected>Zed</option><option>VSCode</option><option>JetBrains</option><option>Sublime Text</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Base keymap" data-tresor-select data-tresor-handler="settingsChange"><option selected>Zed</option><option>VSCode</option><option>JetBrains</option><option>Sublime Text</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
                 </div>
                 <div class="trs-settings__row">
                   <span class="trs-settings__row-main"><span class="trs-settings__row-title">Command palette</span><span class="trs-settings__row-desc">Open the command palette from anywhere.</span></span>
                   <span class="trs-settings__control trs-settings__keys"><span class="trs-keycap">⌘</span><span class="trs-keycap">⇧</span><span class="trs-keycap">P</span></span>
                 </div>
               </div>
+              <div class="trs-settings__empty" data-tresor-settings-empty hidden>No settings in this section yet.</div>
+              <pre class="trs-settings__json" data-tresor-settings-json hidden>{
+  "theme": "{{.themeName}}",
+  "editor": {
+    "format_on_save": true,
+    "autosave": "afterDelay",
+    "autosave_delay": 1000,
+    "tab_size": 4,
+    "soft_wrap": "preferred_line_length",
+    "cursor_blink": true
+  },
+  "diagnostics": {
+    "inline": "on",
+    "debounce_ms": 250
+  },
+  "keymap": "Zed"
+}</pre>
             </div>
           </div>
         </div>
@@ -1226,19 +1268,19 @@
               </div>
               <div class="demo-menu-cell">
                 <div class="trs-context-menu" role="menu" aria-label="File actions">
-                  <button class="trs-context-menu__item trs-context-menu__item--active" type="button" role="menuitem"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg>New file<span class="trs-context-menu__shortcut">⌘N</span></button>
-                  <button class="trs-context-menu__item" type="button" role="menuitem"><svg class="trs-icon" aria-hidden="true"><use href="#i-copy"></use></svg>Copy path<span class="trs-context-menu__shortcut">⇧⌥C</span></button>
-                  <button class="trs-context-menu__item" type="button" role="menuitem"><svg class="trs-icon" aria-hidden="true"><use href="#i-download"></use></svg>Download target<span class="trs-context-menu__shortcut">⌘S</span></button>
+                  <button class="trs-context-menu__item trs-context-menu__item--active" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="menuAction" data-tresor-menu="New file"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg>New file<span class="trs-context-menu__shortcut">⌘N</span></button>
+                  <button class="trs-context-menu__item" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="menuAction" data-tresor-menu="Copy path"><svg class="trs-icon" aria-hidden="true"><use href="#i-copy"></use></svg>Copy path<span class="trs-context-menu__shortcut">⇧⌥C</span></button>
+                  <button class="trs-context-menu__item" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="menuAction" data-tresor-menu="Download target"><svg class="trs-icon" aria-hidden="true"><use href="#i-download"></use></svg>Download target<span class="trs-context-menu__shortcut">⌘S</span></button>
                   <div class="trs-context-menu__separator" role="separator"></div>
-                  <button class="trs-context-menu__item trs-context-menu__item--danger" type="button" role="menuitem"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Delete buffer<span class="trs-context-menu__shortcut">⌫</span></button>
+                  <button class="trs-context-menu__item trs-context-menu__item--danger" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="menuAction" data-tresor-menu="Delete buffer"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Delete buffer<span class="trs-context-menu__shortcut">⌫</span></button>
                 </div>
               </div>
               <div class="demo-tooltip-row">
-                <div class="demo-tooltip-cell"><div class="trs-tooltip"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate<span class="trs-keycap">⌘G</span></div></div>
-                <div class="demo-tooltip-cell"><div class="trs-tooltip">Quick open<span class="trs-keycap">⌘P</span></div></div>
+                <div class="demo-tooltip-cell"><div class="trs-tooltip" data-tresor-tooltip="true" data-tresor-handler="tooltipToggle"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate<span class="trs-keycap">⌘G</span></div></div>
+                <div class="demo-tooltip-cell"><div class="trs-tooltip" data-tresor-tooltip="true" data-tresor-handler="tooltipToggle">Quick open<span class="trs-keycap">⌘P</span></div></div>
               </div>
               <div class="demo-disclosure-cell">
-                <details class="trs-disclosure" open>
+                <details class="trs-disclosure" open data-tresor-action="disclosure" data-tresor-handler="disclosureToggle">
                   <summary class="trs-disclosure__summary"><span class="trs-disclosure__chevron"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span>Keybindings</summary>
                   <div class="trs-disclosure__content">
                     <span><span class="trs-keycap">⌘K</span> Command palette</span>
@@ -1259,7 +1301,7 @@
                 <p class="trs-text-body-sm demo-card-text">Flex tables and empty states.</p>
               </div>
               <div class="demo-table-cell">
-                <div class="trs-data-table" role="table" aria-label="Generated files">
+                <div class="trs-data-table" role="table" aria-label="Generated files" data-tresor-component="table" data-tresor-handler="rowSelect">
                   <div class="trs-data-table__row trs-data-table__row--head" role="row"><span class="trs-data-table__cell trs-data-table__cell--wide" role="columnheader">File</span><span class="trs-data-table__cell" role="columnheader">Kind</span><span class="trs-data-table__cell trs-data-table__cell--num" role="columnheader">Size</span></div>
                   <div class="trs-data-table__row trs-data-table__row--selected" role="row"><span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg>theme.yaml</span><span class="trs-data-table__cell" role="cell">YAML</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">6.4 KB</span></div>
                   <div class="trs-data-table__row" role="row"><span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>theme.ts</span><span class="trs-data-table__cell" role="cell">TypeScript</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">8.1 KB</span></div>
@@ -1286,10 +1328,10 @@
                 <p class="trs-text-body-sm demo-card-text">Icon buttons, filters, and collaborators.</p>
               </div>
               <div class="demo-inline">
-                <div class="demo-icon-btn-cell"><button class="trs-icon-button trs-icon-button--active" type="button" aria-label="Search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg></button></div>
-                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Settings"><svg class="trs-icon" aria-hidden="true"><use href="#i-settings"></use></svg></button></div>
-                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Notifications"><svg class="trs-icon" aria-hidden="true"><use href="#i-bell"></use></svg></button></div>
-                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="More" disabled><svg class="trs-icon" aria-hidden="true"><use href="#i-menu"></use></svg></button></div>
+                <div class="demo-icon-btn-cell"><button class="trs-icon-button trs-icon-button--active" type="button" aria-label="Search" data-tresor-action="icon:search" data-tresor-handler="iconButton"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg></button></div>
+                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Settings" data-tresor-action="icon:settings" data-tresor-handler="iconButton"><svg class="trs-icon" aria-hidden="true"><use href="#i-settings"></use></svg></button></div>
+                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Notifications" data-tresor-action="icon:notifications" data-tresor-handler="iconButton"><svg class="trs-icon" aria-hidden="true"><use href="#i-bell"></use></svg></button></div>
+                <div class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="More" data-tresor-action="icon:more" data-tresor-handler="iconButton" disabled><svg class="trs-icon" aria-hidden="true"><use href="#i-menu"></use></svg></button></div>
               </div>
               <div class="demo-inline">
                 <span class="demo-chip-cell"><span class="trs-chip">CSS</span></span>
@@ -1320,6 +1362,7 @@
   </footer>
   <script src="themes.js"></script>
   <script src="theme-runtime.js"></script>
+  <script src="components.js"></script>
   <script>
     (() => {
       const buttons = Array.from(document.querySelectorAll("[data-flavor]"));
@@ -1327,6 +1370,7 @@
       const themeId = "{{.defaultThemeId}}";
       const apply = (flavor) => {
         if (runtime) runtime.setTheme(themeId, flavor);
+        if (window.tresorInvoke) window.tresorInvoke("themeChange", { themeId, flavor });
         document.body.setAttribute("data-theme", flavor);
         for (const button of buttons) {
           const active = button.dataset.flavor === flavor;
@@ -1431,7 +1475,10 @@
         }
       });
       for (const item of items) {
-        item.addEventListener("click", () => setActive(item));
+        item.addEventListener("click", () => {
+          setActive(item);
+          if (window.tresorInvoke) window.tresorInvoke("fuzzySelect", { name: item.dataset.name || "" });
+        });
       }
       filter();
     })();
@@ -1456,8 +1503,95 @@
             other.setAttribute("aria-pressed", active ? "true" : "false");
           }
           if (count) count.textContent = String(visible);
+          if (window.tresorInvoke) window.tresorInvoke("diagnosticFilter", { severity: selected, visible });
         });
       }
+    })();
+    (() => {
+      const logList = document.getElementById("demo-callback-log");
+      const logCount = document.getElementById("demo-log-count");
+      const clear = document.getElementById("demo-log-clear");
+      const entries = [];
+      const renderLog = () => {
+        if (!logList) return;
+        logList.innerHTML = "";
+        if (entries.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "demo-log-empty";
+          empty.textContent = "Interact with any control to see user callback invocations here.";
+          logList.appendChild(empty);
+        } else {
+          entries.slice().reverse().forEach((entry) => {
+            const row = document.createElement("div");
+            row.className = "demo-log-entry" + (entry.kind === "error" ? " demo-log-entry--error" : "");
+            const name = document.createElement("code");
+            name.textContent = (entry.handled === false ? "missing:" : "") + entry.name;
+            const payload = document.createElement("span");
+            let text = "";
+            try { text = JSON.stringify(entry.payload); } catch (error) { text = String(entry.payload); }
+            payload.textContent = text && text.length > 120 ? text.slice(0, 117) + "…" : text || "";
+            row.append(name, payload);
+            logList.appendChild(row);
+          });
+        }
+        if (logCount) logCount.textContent = entries.length + (entries.length === 1 ? " event" : " events");
+      };
+      const handlers = {
+        buttonAction: (payload) => payload,
+        inputChange: (payload) => payload,
+        toggleChange: (payload) => payload,
+        selectChange: (payload) => payload,
+        sliderChange: (payload) => payload,
+        segmentedChange: (payload) => payload,
+        radioChange: (payload) => payload,
+        tabChange: (payload) => payload,
+        paletteSelect: (payload) => payload,
+        bufferSelect: (payload) => payload,
+        treeSelect: (payload) => payload,
+        treeAction: (payload) => payload,
+        chartSelect: (payload) => payload,
+        rowSelect: (payload) => payload,
+        pageChange: (payload) => payload,
+        modalChange: (payload) => payload,
+        toolbarAction: (payload) => payload,
+        menuAction: (payload) => payload,
+        iconButton: (payload) => payload,
+        settingsChange: (payload) => payload,
+        settingsReset: (payload) => payload,
+        diagnosticSelect: (payload) => payload,
+        diagnosticFilter: (payload) => payload,
+        themeChange: (payload) => payload,
+        fuzzySelect: (payload) => payload,
+        popoverToggle: (payload) => payload,
+        tooltipToggle: (payload) => payload,
+        disclosureToggle: (payload) => payload
+      };
+      if (window.TresorComponents) {
+        const controller = window.TresorComponents.mount(document, {
+          handlers,
+          onEvent: (entry) => {
+            if (entry.kind === "callback") {
+              entries.push(entry);
+              if (entries.length > 60) entries.shift();
+            } else if (entry.kind === "error") {
+              entries.push(entry);
+            }
+            renderLog();
+          },
+          onError: (error) => {
+            entries.push({ kind: "error", name: "callbackError", message: String(error) });
+            renderLog();
+          }
+        });
+        window.tresorInvoke = controller.invoke;
+      }
+      if (clear) {
+        clear.addEventListener("click", () => {
+          entries.length = 0;
+          renderLog();
+        });
+      }
+      renderLog();
     })();
   </script>
 </body>

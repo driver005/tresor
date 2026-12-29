@@ -1470,6 +1470,248 @@ export function Diagnostics({
 }
 {{end}}
 
+{{define "rn_controls"}}import { useState } from "react";
+import type { ReactNode } from "react";
+import { Modal as RNModal, Pressable, Text, TextInput, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export interface ToggleProps {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Toggle({ checked, defaultChecked = false, onChange, disabled = false, label, style }: ToggleProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultChecked);
+  const value = checked ?? internal;
+  const toggle = () => {
+    if (disabled) return;
+    const next = !value;
+    if (checked === undefined) setInternal(next);
+    onChange?.(next);
+  };
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{"{{"}} checked: value, disabled }} disabled={disabled} onPress={toggle} style={[{ display: "flex", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", minWidth: 0, minHeight: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }, style]}>
+      <View style={{"{{"}} width: 40, height: 22, padding: 2, justifyContent: "center", borderRadius: theme.radii.full, backgroundColor: value ? colors.success : colors.muted, borderWidth: theme.borderWidths.thin, borderColor: value ? "transparent" : colors.border }}>
+        <View style={{"{{"}} width: 16, height: 16, borderRadius: theme.radii.full, backgroundColor: colors.text, transform: [{ translateX: value ? 16 : 0 }] }} />
+      </View>
+      {label ? <Text style={[theme.textStyles["label-sm"], { color: disabled ? colors.disabledForeground : colors.text }]}>{label}</Text> : null}
+    </Pressable>
+  );
+}
+
+export interface CheckboxProps {
+  checked?: boolean;
+  defaultChecked?: boolean;
+  onChange?: (checked: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Checkbox({ checked, defaultChecked = false, onChange, disabled = false, label, style }: CheckboxProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultChecked);
+  const value = checked ?? internal;
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{"{{"}} checked: value, disabled }} disabled={disabled} onPress={() => { if (disabled) return; const next = !value; if (checked === undefined) setInternal(next); onChange?.(next); }} style={[{ display: "flex", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", minWidth: 0, minHeight: 0, flexShrink: 1, flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }, style]}>
+      <View style={{"{{"}} width: 16, height: 16, alignItems: "center", justifyContent: "center", borderRadius: theme.radii.sm, borderWidth: theme.borderWidths.thin, borderColor: value ? colors.primary : colors.border, backgroundColor: value ? colors.primary : colors.inputBackground }}>
+        {value ? <Text style={{"{{"}} color: colors.primaryForeground, fontSize: 11, fontWeight: "700" }}>✓</Text> : null}
+      </View>
+      {label ? <Text style={[theme.textStyles["label-sm"], { color: disabled ? colors.disabledForeground : colors.text }]}>{label}</Text> : null}
+    </Pressable>
+  );
+}
+
+export interface SelectOption { value: string; label: string; }
+export interface SelectProps {
+  label?: string;
+  options: SelectOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Select({ label, options, value, defaultValue, onChange, disabled = false, style }: SelectProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultValue ?? options[0]?.value ?? "");
+  const current = value ?? internal;
+  const index = Math.max(0, options.findIndex((option) => option.value === current));
+  const cycle = () => {
+    if (disabled || options.length === 0) return;
+    const next = options[(index + 1) % options.length].value;
+    if (value === undefined) setInternal(next);
+    onChange?.(next);
+  };
+  return (
+    <View style={[{ display: "flex", width: "100%", maxWidth: "100%", minWidth: 0, flexShrink: 1, flexDirection: "column", gap: theme.spacing.xs }, style]}>
+      {label ? <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{label}</Text> : null}
+      <Pressable accessibilityRole="button" accessibilityState={{"{{"}} disabled }} disabled={disabled} onPress={cycle} style={{"{{"}} display: "flex", flexDirection: "row", alignItems: "center", gap: theme.spacing.xs, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderWidth: theme.borderWidths.thin, borderColor: colors.border, borderRadius: theme.radii.lg, backgroundColor: colors.inputBackground }}>
+        <Text style={[theme.textStyles.body, { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, color: disabled ? colors.disabledForeground : colors.text }]}>{options[index]?.label ?? ""}</Text>
+        <Text style={{"{{"}} color: colors.textMuted }}>▾</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export interface TextareaProps {
+  label?: string;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Textarea({ label, value, defaultValue = "", onChange, placeholder, disabled = false, style }: TextareaProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultValue);
+  const current = value ?? internal;
+  return (
+    <View style={[{ display: "flex", width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%", minWidth: 0, minHeight: 0, flexShrink: 1, flexDirection: "column", gap: theme.spacing.xs }, style]}>
+      {label ? <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{label}</Text> : null}
+      <TextInput multiline editable={!disabled} value={current} placeholder={placeholder} placeholderTextColor={colors.placeholder} onChangeText={(next) => { if (value === undefined) setInternal(next); onChange?.(next); }} style={[theme.textStyles["body-sm"], { flexGrow: 1, minHeight: 44, paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderWidth: theme.borderWidths.thin, borderColor: colors.border, borderRadius: theme.radii.lg, backgroundColor: colors.inputBackground, color: colors.text }]} />
+    </View>
+  );
+}
+
+export interface SliderProps {
+  label?: string;
+  value?: number;
+  defaultValue?: number;
+  min?: number;
+  max?: number;
+  step?: number;
+  suffix?: string;
+  onChange?: (value: number) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Slider({ label, value, defaultValue = 50, min = 0, max = 100, step = 1, suffix = "", onChange, style }: SliderProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultValue);
+  const [width, setWidth] = useState(0);
+  const current = value ?? internal;
+  const pct = max > min ? Math.max(0, Math.min(100, ((current - min) / (max - min)) * 100)) : 0;
+  const setValue = (next: number) => { const clamped = Math.max(min, Math.min(max, next)); if (value === undefined) setInternal(clamped); onChange?.(clamped); };
+  return (
+    <View style={[{ display: "flex", width: "100%", maxWidth: "100%", minWidth: 0, flexDirection: "column", gap: theme.spacing.xs }, style]}>
+      {label ? <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{label}</Text> : null}
+      <View style={{"{{"}} display: "flex", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+        <Pressable accessibilityRole="adjustable" accessibilityValue={{"{{"}} min, max, now: current }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)} onPress={(event) => { if (width > 0) setValue(min + ((event.nativeEvent.locationX || 0) / width) * (max - min)); }} style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, height: 20, justifyContent: "center" }}>
+          <View style={{"{{"}} height: 4, borderRadius: theme.radii.full, backgroundColor: colors.muted }}>
+            <View style={{"{{"}} width: `${pct}%`, height: 4, borderRadius: theme.radii.full, backgroundColor: colors.primary }} />
+          </View>
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Decrease" onPress={() => setValue(current - step)}><Text style={{"{{"}} color: colors.textMuted }}>−</Text></Pressable>
+        <Text style={[theme.textStyles["label-sm"], { minWidth: 36, textAlign: "right", color: colors.textMuted }]}>{current}{suffix}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Increase" onPress={() => setValue(current + step)}><Text style={{"{{"}} color: colors.textMuted }}>+</Text></Pressable>
+      </View>
+    </View>
+  );
+}
+
+export interface SegmentedOption { value: string; label: string; }
+export interface SegmentedControlProps {
+  options: SegmentedOption[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function SegmentedControl({ options, value, defaultValue, onChange, style }: SegmentedControlProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultValue ?? options[0]?.value ?? "");
+  const current = value ?? internal;
+  return (
+    <View style={[{ display: "flex", width: "100%", maxWidth: "100%", minWidth: 0, flexDirection: "row", gap: 2, padding: 2, borderWidth: theme.borderWidths.thin, borderColor: colors.border, borderRadius: theme.radii.md, backgroundColor: colors.surface }, style]}>
+      {options.map((option) => {
+        const active = option.value === current;
+        return (
+          <Pressable key={option.value} accessibilityRole="button" accessibilityState={{"{{"}} selected: active }} onPress={() => { if (value === undefined) setInternal(option.value); onChange?.(option.value); }} style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, alignItems: "center", paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs, borderRadius: theme.radii.sm, backgroundColor: active ? colors.muted : "transparent" }}>
+            <Text style={[theme.textStyles["label-sm"], { color: active ? colors.text : colors.textMuted }]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export interface TabItem { id: string; label: string; }
+export interface TabsProps {
+  items: TabItem[];
+  value?: string;
+  defaultValue?: string;
+  onChange?: (id: string) => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Tabs({ items, value, defaultValue, onChange, style }: TabsProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultValue ?? items[0]?.id ?? "");
+  const current = value ?? internal;
+  return (
+    <View style={[{ display: "flex", width: "100%", maxWidth: "100%", minWidth: 0, flexDirection: "row", gap: 2, borderBottomWidth: theme.borderWidths.thin, borderBottomColor: colors.border }, style]}>
+      {items.map((item) => {
+        const active = item.id === current;
+        return (
+          <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{"{{"}} selected: active }} onPress={() => { if (value === undefined) setInternal(item.id); onChange?.(item.id); }} style={{"{{"}} paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, backgroundColor: active ? colors.surface : "transparent", borderTopWidth: active ? theme.borderWidths.thick : 0, borderTopColor: colors.primary }}>
+            <Text style={[theme.textStyles["label-sm"], { color: active ? colors.text : colors.textMuted }]}>{item.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export interface ModalProps {
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  title: string;
+  children?: ReactNode;
+  footer?: ReactNode;
+}
+
+export function Modal({ open, defaultOpen = false, onOpenChange, title, children, footer }: ModalProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [internal, setInternal] = useState(defaultOpen);
+  const isOpen = open ?? internal;
+  const setOpen = (next: boolean) => { if (open === undefined) setInternal(next); onOpenChange?.(next); };
+  return (
+    <RNModal transparent visible={isOpen} animationType="none" onRequestClose={() => setOpen(false)}>
+      <View style={{"{{"}} flex: 1, alignItems: "center", justifyContent: "center", padding: theme.spacing.lg, backgroundColor: "rgba(0,0,0,0.45)" }}>
+        <View style={{"{{"}} display: "flex", width: "100%", maxWidth: 420, maxHeight: "100%", flexDirection: "column", overflow: "hidden", backgroundColor: colors.surfaceRaised, borderWidth: theme.borderWidths.thin, borderColor: colors.border, borderRadius: theme.radii.lg, ...theme.shadows.md }}>
+          <View style={{"{{"}} flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, borderBottomWidth: theme.borderWidths.thin, borderBottomColor: colors.border }}>
+            <Text style={[theme.textStyles.label, { flex: 1, color: colors.text, fontWeight: "600" }]}>{title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={() => setOpen(false)}><Text style={{"{{"}} color: colors.textMuted }}>×</Text></Pressable>
+          </View>
+          <View style={{"{{"}} padding: theme.spacing.md, gap: theme.spacing.sm }}>{children}</View>
+          {footer ? <View style={{"{{"}} flexDirection: "row", justifyContent: "flex-end", gap: theme.spacing.sm, padding: theme.spacing.md, borderTopWidth: theme.borderWidths.thin, borderTopColor: colors.border }}>{footer}</View> : null}
+        </View>
+      </View>
+    </RNModal>
+  );
+}
+{{end}}
+
 {{define "rn_index"}}export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeContextValue, ThemeProviderProps } from "./ThemeProvider";
 export { defaultThemePacks, defaultThemeId, validateThemePack } from "./theme-packs";
@@ -1511,6 +1753,20 @@ export type {
   DataTableRow,
   PaginationProps,
 } from "./DataTable";
+export { Checkbox, Modal, SegmentedControl, Select, Slider, Tabs, Textarea, Toggle } from "./Controls";
+export type {
+  CheckboxProps,
+  ModalProps,
+  SegmentedControlProps,
+  SegmentedOption,
+  SelectOption,
+  SelectProps,
+  SliderProps,
+  TabItem,
+  TabsProps,
+  TextareaProps,
+  ToggleProps,
+} from "./Controls";
 export { Diagnostics } from "./Diagnostics";
 export type {
   DiagnosticItem,
