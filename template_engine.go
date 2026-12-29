@@ -10,7 +10,7 @@ import (
 // embeddedTemplates is the only package-level variable. It holds immutable
 // template assets compiled into the binary and is never mutated at runtime.
 //
-//go:embed templates/*.tmpl assets/icons/*.svg assets/icons/LICENSE assets/vendor/*
+//go:embed templates/*.tmpl assets/icons/*.svg assets/icons/LICENSE
 var embeddedTemplates embed.FS
 
 type templateEngine struct{}

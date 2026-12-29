@@ -72,11 +72,6 @@ func (h htmxTarget) generateBatch(themes []theme, defaultId string) ([]outputFil
 		{path: "charts.js", content: c.bytes(chartsJS)},
 	}
 	files = append(files, batch.packFiles()...)
-	vendorFiles, err := (vendorSet{}).files()
-	if err != nil {
-		return nil, err
-	}
-	files = append(files, vendorFiles...)
 	iconFiles, err := (iconSet{}).files()
 	if err != nil {
 		return nil, err

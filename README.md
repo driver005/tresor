@@ -325,7 +325,7 @@ Charts use platform-specific libraries instead of hand-drawn primitives:
 
 | Target | Library | Setup |
 | --- | --- | --- |
-| HTMX / plain web | Apache ECharts 5.5.1 | Vendored automatically under `vendor/echarts.min.js`; `charts.js` builds theme-aware options and reacts to runtime theme changes. |
+| HTMX / plain web | Apache ECharts 5.5.1 | Loaded from jsDelivr CDN (`echarts@5.5.1`); `charts.js` builds theme-aware options and reacts to runtime theme changes. Fallback markup remains if the CDN cannot load. |
 | React | `echarts` + `echarts-for-react` | `npm i echarts echarts-for-react` |
 | Svelte | `echarts` + `svelte-echarts` | `npm i echarts svelte-echarts` |
 | React Native / Expo | `react-native-gifted-charts` | `npm i react-native-gifted-charts react-native-svg expo-linear-gradient` |
