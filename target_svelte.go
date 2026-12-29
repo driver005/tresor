@@ -1,0 +1,78 @@
+package main
+
+type svelteTarget struct{}
+
+func (s svelteTarget) id() string {
+	return "svelte"
+}
+
+func (s svelteTarget) description() string {
+	return "Svelte 5 runes components, theme data and CSS for Svelte apps"
+}
+
+func (s svelteTarget) generate(t theme) ([]outputFile, error) {
+	renderer, err := (templateEngine{}).load()
+	if err != nil {
+		return nil, err
+	}
+	c := codegen{}
+	specs := []struct {
+		template string
+		file     string
+		lang     string
+	}{
+		{"svelte_types", "types.ts", "typescript"},
+		{"svelte_index", "index.ts", "typescript"},
+		{"svelte_button", "Button.svelte", "svelte"},
+		{"svelte_input", "Input.svelte", "svelte"},
+		{"svelte_card", "Card.svelte", "svelte"},
+		{"svelte_badge", "Badge.svelte", "svelte"},
+		{"svelte_flex", "Flex.svelte", "svelte"},
+		{"svelte_row", "Row.svelte", "svelte"},
+		{"svelte_column", "Column.svelte", "svelte"},
+		{"svelte_fuzzy_finder", "FuzzyFinder.svelte", "svelte"},
+		{"svelte_buffer_list", "BufferList.svelte", "svelte"},
+		{"svelte_file_tree", "FileTree.svelte", "svelte"},
+	}
+	files := make([]outputFile, 0, len(specs)+2)
+	themeModule, err := renderer.render("web_theme", (webThemeModule{}).data(t).view())
+	if err != nil {
+		return nil, err
+	}
+	css, err := renderer.render("web_css", (webTarget{}).data(t).view())
+	if err != nil {
+		return nil, err
+	}
+	iconView, err := (iconSet{}).view()
+	if err != nil {
+		return nil, err
+	}
+	iconData, err := renderer.render("icons_ts", iconView)
+	if err != nil {
+		return nil, err
+	}
+	iconComponent, err := renderer.render("svelte_icon", nil)
+	if err != nil {
+		return nil, err
+	}
+	files = append(files,
+		outputFile{path: "styles.css", content: c.bytes(css)},
+		outputFile{path: "theme.ts", content: (templatePage{header: c.header("typescript"), content: themeModule}).bytes()},
+		outputFile{path: "icons.ts", content: (templatePage{header: c.header("typescript"), content: iconData}).bytes()},
+		outputFile{path: "Icon.svelte", content: (templatePage{header: c.header("svelte"), content: iconComponent}).bytes()},
+	)
+	for _, spec := range specs {
+		content, renderErr := renderer.render(spec.template, nil)
+		if renderErr != nil {
+			return nil, renderErr
+		}
+		page := templatePage{header: c.header(spec.lang), content: content}
+		files = append(files, outputFile{path: spec.file, content: page.bytes()})
+	}
+	iconFiles, err := (iconSet{}).files()
+	if err != nil {
+		return nil, err
+	}
+	files = append(files, iconFiles...)
+	return files, nil
+}

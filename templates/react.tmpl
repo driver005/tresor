@@ -1,0 +1,705 @@
+{{define "react_button"}}import { forwardRef } from "react";
+import type { ButtonHTMLAttributes } from "react";
+
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = "primary", size = "md", className, type = "button", ...rest },
+  ref,
+) {
+  const classes = ["trs-button", "trs-button--" + variant, "trs-button--" + size, className]
+    .filter(Boolean)
+    .join(" ");
+  return <button ref={ref} type={type} className={classes} {...rest} />;
+});
+{{end}}
+
+{{define "react_input"}}import { forwardRef } from "react";
+import type { InputHTMLAttributes } from "react";
+
+export type InputSize = "sm" | "md" | "lg";
+
+export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+  size?: InputSize;
+  invalid?: boolean;
+  containerClassName?: string;
+}
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
+  {
+    size = "md",
+    invalid = false,
+    className,
+    containerClassName,
+    disabled,
+    "aria-invalid": ariaInvalid,
+    ...rest
+  },
+  ref,
+) {
+  const rootClasses = [
+    "trs-input",
+    "trs-input--" + size,
+    invalid ? "trs-input--invalid" : "",
+    disabled ? "trs-input--disabled" : "",
+    containerClassName,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const controlClasses = ["trs-input__control", className].filter(Boolean).join(" ");
+  return (
+    <div className={rootClasses}>
+      <input
+        ref={ref}
+        className={controlClasses}
+        disabled={disabled}
+        aria-invalid={invalid ? true : ariaInvalid}
+        {...rest}
+      />
+    </div>
+  );
+});
+{{end}}
+
+{{define "react_card"}}import { forwardRef } from "react";
+import type { HTMLAttributes } from "react";
+
+export type CardVariant = "flat" | "elevated";
+export type CardPadding = "sm" | "md" | "lg";
+
+export interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  variant?: CardVariant;
+  padding?: CardPadding;
+}
+
+export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
+  { variant = "flat", padding = "md", className, ...rest },
+  ref,
+) {
+  const classes = ["trs-card", "trs-card--" + variant, "trs-card--" + padding, className]
+    .filter(Boolean)
+    .join(" ");
+  return <div ref={ref} className={classes} {...rest} />;
+});
+{{end}}
+
+{{define "react_badge"}}import { forwardRef } from "react";
+import type { HTMLAttributes } from "react";
+
+export type BadgeVariant = "neutral" | "primary" | "accent" | "success" | "warning" | "danger";
+export type BadgeSize = "sm" | "md";
+
+export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+}
+
+export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
+  { variant = "neutral", size = "md", className, ...rest },
+  ref,
+) {
+  const classes = ["trs-badge", "trs-badge--" + variant, "trs-badge--" + size, className]
+    .filter(Boolean)
+    .join(" ");
+  return <span ref={ref} className={classes} {...rest} />;
+});
+{{end}}
+
+{{define "react_layout"}}import { forwardRef } from "react";
+import type { CSSProperties, HTMLAttributes } from "react";
+import type { SpacingToken } from "./theme";
+
+export type FlexAlign = "start" | "center" | "end" | "stretch";
+export type FlexJustify = "start" | "center" | "end" | "between";
+
+export interface FlexProps extends HTMLAttributes<HTMLDivElement> {
+  direction?: "row" | "column";
+  gap?: SpacingToken;
+  align?: FlexAlign;
+  justify?: FlexJustify;
+  wrap?: boolean;
+  grow?: boolean;
+}
+
+export const Flex = forwardRef<HTMLDivElement, FlexProps>(function Flex(
+  {
+    direction = "row",
+    gap,
+    align = "stretch",
+    justify = "start",
+    wrap = false,
+    grow = false,
+    className,
+    style,
+    ...rest
+  },
+  ref,
+) {
+  const classes = [
+    "trs-flex",
+    "trs-fill",
+    direction === "row" ? "trs-flex-row" : "trs-flex-col",
+    wrap ? "trs-flex-wrap" : "trs-flex-nowrap",
+    "trs-items-" + align,
+    "trs-justify-" + justify,
+    grow ? "trs-grow" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const layoutStyle: CSSProperties = {
+    ...(gap ? { gap: "var(--trs-spacing-" + gap + ")" } : {}),
+    ...(style ?? {}),
+  };
+  return <div ref={ref} className={classes} style={layoutStyle} {...rest} />;
+});
+
+export type RowProps = Omit<FlexProps, "direction" | "wrap"> & { wrap?: boolean };
+
+export const Row = forwardRef<HTMLDivElement, RowProps>(function Row(
+  { wrap = true, ...rest },
+  ref,
+) {
+  return <Flex ref={ref} direction="row" wrap={wrap} {...rest} />;
+});
+
+export type ColumnProps = Omit<FlexProps, "direction" | "wrap"> & { wrap?: boolean };
+
+export const Column = forwardRef<HTMLDivElement, ColumnProps>(function Column(
+  { wrap = false, ...rest },
+  ref,
+) {
+  return <Flex ref={ref} direction="column" wrap={wrap} {...rest} />;
+});
+{{end}}
+
+{{define "react_fuzzy_finder"}}import { useMemo, useState } from "react";
+import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+
+export interface FuzzyFinderItem {
+  id: string;
+  name: string;
+  path?: string;
+  group?: string;
+  icon?: IconName;
+  shortcut?: string;
+  keywords?: string;
+}
+
+export interface FuzzyFinderProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
+  items: FuzzyFinderItem[];
+  placeholder?: string;
+  emptyLabel?: string;
+  initialQuery?: string;
+  onSelect?: (item: FuzzyFinderItem) => void;
+}
+
+interface FuzzyMatch {
+  item: FuzzyFinderItem;
+  nameMatch: number[] | null;
+  pathMatch: number[] | null;
+}
+
+interface FuzzyGroup {
+  label: string;
+  entries: Array<{ match: FuzzyMatch; index: number }>;
+}
+
+function subsequence(query: string, text: string): number[] | null {
+  if (!query) return [];
+  const needle = query.toLowerCase();
+  const haystack = text.toLowerCase();
+  const indices: number[] = [];
+  let cursor = 0;
+  for (let index = 0; index < haystack.length && cursor < needle.length; index++) {
+    if (haystack[index] === needle[cursor]) {
+      indices.push(index);
+      cursor++;
+    }
+  }
+  return cursor === needle.length ? indices : null;
+}
+
+function Highlight({ text, indices }: { text: string; indices: number[] | null }) {
+  if (!indices || indices.length === 0) return <>{text}</>;
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const index of indices) {
+    if (index > last) parts.push(text.slice(last, index));
+    parts.push(
+      <mark key={index} className="trs-fuzzy-finder__match">
+        {text[index]}
+      </mark>,
+    );
+    last = index + 1;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return <>{parts}</>;
+}
+
+export function FuzzyFinder({
+  items,
+  placeholder = "Search files, commands, and buffers…",
+  emptyLabel = "No matches",
+  initialQuery = "",
+  onSelect,
+  className,
+  ...rest
+}: FuzzyFinderProps) {
+  const [query, setQuery] = useState(initialQuery);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const trimmed = query.trim();
+
+  const results = useMemo<FuzzyMatch[]>(() => {
+    if (!trimmed) {
+      return items.map((item) => ({ item, nameMatch: [], pathMatch: null }));
+    }
+    const matched: FuzzyMatch[] = [];
+    for (const item of items) {
+      const nameMatch = subsequence(trimmed, item.name);
+      const detail = [item.path ?? "", item.keywords ?? ""].filter(Boolean).join(" ");
+      const pathMatch = nameMatch ? null : subsequence(trimmed, detail);
+      if (nameMatch || pathMatch) matched.push({ item, nameMatch, pathMatch });
+    }
+    return matched;
+  }, [items, trimmed]);
+
+  const groups = useMemo<FuzzyGroup[]>(() => {
+    const ordered: FuzzyGroup[] = [];
+    results.forEach((match, index) => {
+      const label = match.item.group ?? "Results";
+      let group = ordered.find((entry) => entry.label === label);
+      if (!group) {
+        group = { label, entries: [] };
+        ordered.push(group);
+      }
+      group.entries.push({ match, index });
+    });
+    return ordered;
+  }, [results]);
+
+  const safeIndex = results.length ? Math.min(activeIndex, results.length - 1) : -1;
+
+  const choose = (item: FuzzyFinderItem) => {
+    onSelect?.(item);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" && results.length) {
+      event.preventDefault();
+      setActiveIndex((safeIndex + 1) % results.length);
+    } else if (event.key === "ArrowUp" && results.length) {
+      event.preventDefault();
+      setActiveIndex((safeIndex - 1 + results.length) % results.length);
+    } else if (event.key === "Enter" && safeIndex >= 0) {
+      event.preventDefault();
+      choose(results[safeIndex].item);
+    } else if (event.key === "Escape") {
+      setQuery("");
+      setActiveIndex(0);
+    }
+  };
+
+  return (
+    <div
+      className={["trs-fuzzy-finder", className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label="Fuzzy finder"
+      {...rest}
+    >
+      <div className="trs-fuzzy-finder__search">
+        <Icon name="search" aria-hidden="true" />
+        <input
+          className="trs-palette__input"
+          type="text"
+          value={query}
+          placeholder={placeholder}
+          autoComplete="off"
+          spellCheck={false}
+          aria-label="Fuzzy search"
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveIndex(0);
+          }}
+          onKeyDown={handleKeyDown}
+        />
+        <span className="trs-keycap">esc</span>
+      </div>
+      <div className="trs-fuzzy-finder__results" role="listbox" aria-label="Fuzzy results">
+        {results.length === 0 ? (
+          <div className="trs-fuzzy-finder__group">{emptyLabel}</div>
+        ) : (
+          groups.map((group) => (
+            <div key={group.label} className="trs-fuzzy-finder__contents" role="presentation">
+              <div className="trs-fuzzy-finder__group">{group.label}</div>
+              {group.entries.map(({ match, index }) => {
+                const active = index === safeIndex;
+                return (
+                  <button
+                    key={match.item.id}
+                    className={
+                      "trs-fuzzy-finder__item" +
+                      (active ? " trs-fuzzy-finder__item--active" : "")
+                    }
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onFocus={() => setActiveIndex(index)}
+                    onClick={() => choose(match.item)}
+                  >
+                    <Icon name={match.item.icon ?? "file-text"} aria-hidden="true" />
+                    <span className="trs-fuzzy-finder__name">
+                      <Highlight text={match.item.name} indices={match.nameMatch} />
+                    </span>
+                    {match.item.path ? (
+                      <span className="trs-fuzzy-finder__path">
+                        <Highlight text={match.item.path} indices={match.pathMatch} />
+                      </span>
+                    ) : null}
+                    {match.item.shortcut ? (
+                      <span className="trs-keycap">{match.item.shortcut}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))
+        )}
+      </div>
+      <div className="trs-fuzzy-finder__footer">
+        <span className="trs-fuzzy-finder__hint">
+          <span className="trs-keycap">↑</span>
+          <span className="trs-keycap">↓</span>navigate
+        </span>
+        <span className="trs-fuzzy-finder__hint">
+          <span className="trs-keycap">↵</span>open
+        </span>
+        <span className="trs-fuzzy-finder__hint">
+          <span className="trs-keycap">esc</span>clear
+        </span>
+        <span className="trs-fuzzy-finder__hint trs-fuzzy-finder__count">
+          {results.length} {results.length === 1 ? "result" : "results"}
+        </span>
+      </div>
+    </div>
+  );
+}
+{{end}}
+
+{{define "react_buffer_list"}}import { useState } from "react";
+import type { HTMLAttributes } from "react";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+
+export interface BufferItem {
+  id: string;
+  name: string;
+  path?: string;
+  icon?: IconName;
+  dirty?: boolean;
+  shortcut?: string;
+}
+
+export interface BufferListProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
+  items: BufferItem[];
+  activeId?: string;
+  title?: string;
+  onSelect?: (item: BufferItem) => void;
+}
+
+export function BufferList({
+  items,
+  activeId,
+  title = "Open buffers",
+  onSelect,
+  className,
+  ...rest
+}: BufferListProps) {
+  const [currentId, setCurrentId] = useState(activeId ?? items[0]?.id ?? "");
+  const active = activeId ?? currentId;
+
+  return (
+    <div
+      className={["trs-buffer-list", className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-buffer-list__header">
+        <span className="trs-buffer-list__title">
+          <Icon name="list-filter" aria-hidden="true" />
+          {title}
+        </span>
+        <span className="trs-buffer-list__count">{items.length}</span>
+      </div>
+      <div className="trs-buffer-list__items" role="listbox" aria-label={title}>
+        {items.map((item) => {
+          const selected = item.id === active;
+          return (
+            <button
+              key={item.id}
+              className={
+                "trs-buffer-list__item" +
+                (selected ? " trs-buffer-list__item--active" : "")
+              }
+              type="button"
+              role="option"
+              aria-selected={selected}
+              onClick={() => {
+                setCurrentId(item.id);
+                onSelect?.(item);
+              }}
+            >
+              <Icon name={item.icon ?? "file-text"} aria-hidden="true" />
+              <span className="trs-buffer-list__name">{item.name}</span>
+              {item.path ? <span className="trs-buffer-list__path">{item.path}</span> : null}
+              <span className="trs-buffer-list__meta">
+                {item.dirty ? <span className="trs-buffer-list__dirty" title="Modified" /> : null}
+                {item.shortcut ? <span className="trs-keycap">{item.shortcut}</span> : null}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+{{end}}
+
+{{define "react_file_tree"}}import { useState } from "react";
+import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import { Icon } from "./Icon";
+import type { IconName } from "./icons";
+
+export type FileTreeStatus = "modified" | "added" | "deleted" | "untracked";
+
+export interface FileTreeEntry {
+  id: string;
+  name: string;
+  kind: "file" | "directory";
+  icon?: IconName;
+  status?: FileTreeStatus;
+  count?: number | string;
+  expanded?: boolean;
+  children?: FileTreeEntry[];
+}
+
+export interface FileTreeProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect" | "onToggle" | "title"> {
+  entries: FileTreeEntry[];
+  title?: string;
+  activeId?: string;
+  footer?: ReactNode;
+  onCreate?: () => void;
+  onRefresh?: () => void;
+  onSelect?: (entry: FileTreeEntry) => void;
+  onToggle?: (entry: FileTreeEntry, expanded: boolean) => void;
+}
+
+const statusGlyphs: Record<FileTreeStatus, string> = {
+  modified: "M",
+  added: "A",
+  deleted: "D",
+  untracked: "?",
+};
+
+function collectExpanded(entries: FileTreeEntry[]): string[] {
+  const ids: string[] = [];
+  const visit = (list: FileTreeEntry[]) => {
+    for (const entry of list) {
+      if (entry.kind !== "directory") continue;
+      if (entry.expanded !== false) ids.push(entry.id);
+      if (entry.children) visit(entry.children);
+    }
+  };
+  visit(entries);
+  return ids;
+}
+
+export function FileTree({
+  entries,
+  title = "Project",
+  activeId,
+  footer,
+  onCreate,
+  onRefresh,
+  onSelect,
+  onToggle,
+  className,
+  ...rest
+}: FileTreeProps) {
+  const [expanded, setExpanded] = useState<string[]>(() => collectExpanded(entries));
+
+  const isOpen = (entry: FileTreeEntry) =>
+    entry.kind === "directory" && expanded.includes(entry.id);
+
+  const toggle = (entry: FileTreeEntry) => {
+    if (entry.kind !== "directory") return;
+    const open = expanded.includes(entry.id);
+    setExpanded(open ? expanded.filter((id) => id !== entry.id) : [...expanded, entry.id]);
+    onToggle?.(entry, !open);
+  };
+
+  const activate = (entry: FileTreeEntry) => {
+    if (entry.kind === "directory") toggle(entry);
+    onSelect?.(entry);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, entry: FileTreeEntry) => {
+    if (entry.kind !== "directory") return;
+    const open = isOpen(entry);
+    if ((event.key === "ArrowRight" && !open) || (event.key === "ArrowLeft" && open)) {
+      event.preventDefault();
+      toggle(entry);
+    }
+  };
+
+  const renderEntries = (list: FileTreeEntry[], depth: number): ReactNode[] =>
+    list.flatMap((entry) => {
+      const directory = entry.kind === "directory";
+      const open = isOpen(entry);
+      const classes = [
+        "trs-tree-row",
+        "trs-file-tree__row",
+        depth === 0 ? "trs-file-tree__row--root" : "",
+        entry.id === activeId ? "trs-tree-row--active" : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const row = (
+        <button
+          key={entry.id}
+          className={classes}
+          type="button"
+          role="treeitem"
+          aria-level={depth + 1}
+          aria-expanded={directory ? open : undefined}
+          aria-selected={entry.id === activeId}
+          onClick={() => activate(entry)}
+          onKeyDown={(event) => handleKeyDown(event, entry)}
+        >
+          {depth > 0 ? (
+            <span className="trs-file-tree__guides" aria-hidden="true">
+              {Array.from({ length: depth }).map((_, index) => (
+                <span key={index} className="trs-file-tree__guide" />
+              ))}
+            </span>
+          ) : null}
+          {directory ? (
+            <span
+              className={
+                "trs-file-tree__chevron" + (open ? " trs-file-tree__chevron--open" : "")
+              }
+              aria-hidden="true"
+            >
+              <Icon name="chevron-right" aria-hidden="true" />
+            </span>
+          ) : (
+            <span className="trs-file-tree__chevron-spacer" aria-hidden="true" />
+          )}
+          <Icon
+            name={directory ? (open ? "folder-open" : "folder") : (entry.icon ?? "file-text")}
+            className={
+              "trs-tree-row__icon " +
+              (directory ? "trs-tree-row__icon--folder" : "trs-tree-row__icon--file")
+            }
+            aria-hidden="true"
+          />
+          <span className="trs-tree-row__label">{entry.name}</span>
+          {entry.status ? (
+            <span
+              className={"trs-tree-row__count trs-tree-row__count--" + entry.status}
+              title={entry.status}
+            >
+              {statusGlyphs[entry.status]}
+            </span>
+          ) : null}
+          {entry.count !== undefined ? (
+            <span className="trs-tree-row__count">{entry.count}</span>
+          ) : null}
+        </button>
+      );
+      return directory && open && entry.children
+        ? [row, ...renderEntries(entry.children, depth + 1)]
+        : [row];
+    });
+
+  return (
+    <div
+      className={["trs-file-tree", className].filter(Boolean).join(" ")}
+      role="tree"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-file-tree__header">
+        <span className="trs-file-tree__title">
+          <Icon name="folder-open" aria-hidden="true" />
+          {title}
+        </span>
+        {onCreate || onRefresh ? (
+          <span className="trs-file-tree__actions">
+            {onCreate ? (
+              <button className="trs-file-tree__action" type="button" aria-label="New file" onClick={onCreate}>
+                <Icon name="plus" aria-hidden="true" />
+              </button>
+            ) : null}
+            {onRefresh ? (
+              <button className="trs-file-tree__action" type="button" aria-label="Refresh files" onClick={onRefresh}>
+                <Icon name="refresh-cw" aria-hidden="true" />
+              </button>
+            ) : null}
+          </span>
+        ) : null}
+      </div>
+      <div className="trs-file-tree__body" role="group">
+        {entries.length === 0 ? (
+          <div className="trs-file-tree__empty">No files in this workspace.</div>
+        ) : (
+          renderEntries(entries, 0)
+        )}
+      </div>
+      {footer !== undefined ? <div className="trs-file-tree__footer">{footer}</div> : null}
+    </div>
+  );
+}
+{{end}}
+
+{{define "react_index"}}import "./styles.css";
+
+export { Button } from "./Button";
+export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
+export { Input } from "./Input";
+export type { InputProps, InputSize } from "./Input";
+export { Card } from "./Card";
+export type { CardPadding, CardProps, CardVariant } from "./Card";
+export { Badge } from "./Badge";
+export type { BadgeProps, BadgeSize, BadgeVariant } from "./Badge";
+export { Flex, Row, Column } from "./Layout";
+export type {
+  FlexAlign,
+  FlexJustify,
+  FlexProps,
+  RowProps,
+  ColumnProps,
+} from "./Layout";
+export { Icon } from "./Icon";
+export type { IconProps } from "./Icon";
+export { FuzzyFinder } from "./FuzzyFinder";
+export type { FuzzyFinderItem, FuzzyFinderProps } from "./FuzzyFinder";
+export { BufferList } from "./BufferList";
+export type { BufferItem, BufferListProps } from "./BufferList";
+export { FileTree } from "./FileTree";
+export type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./FileTree";
+export { icons, iconNames } from "./icons";
+export type { IconName } from "./icons";
+export { theme } from "./theme";
+export type { Theme, ColorMode, SpacingToken, RadiusToken, TextStyleToken } from "./theme";
+{{end}}

@@ -1,0 +1,92 @@
+{{define "rn_theme"}}// React Native theme data. Font families use the first family from the theme's font stack.
+
+export const palette = {
+{{range .palette}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const spacing = {
+{{range .spacing}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const radii = {
+{{range .radii}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const borderWidths = {
+{{range .borderWidths}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const typography = {
+  families: {
+{{range .families}}    {{.name}}: {{.value}},
+{{end}}  },
+  sizes: {
+{{range .sizes}}    {{.name}}: {{.value}},
+{{end}}  },
+  weights: {
+{{range .weights}}    {{.name}}: {{.value}},
+{{end}}  },
+  lineHeights: {
+{{range .lineHeights}}    {{.name}}: {{.value}},
+{{end}}  },
+  letterSpacings: {
+{{range .letterSpacings}}    {{.name}}: {{.value}},
+{{end}}  },
+} as const;
+
+export const textStyles = {
+{{range .textStyles}}  {{.name}}: {
+    fontFamily: {{.family}},
+    fontSize: {{.fontSize}},
+    fontWeight: {{.fontWeight}},
+    lineHeight: {{.lineHeight}},
+    letterSpacing: {{.letterSpacing}},
+  },
+{{end}}} as const;
+
+export const shadows = {
+{{range .shadows}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const motion = {
+  durations: {
+{{range .durations}}    {{.name}}: {{.value}},
+{{end}}  },
+  easings: {
+{{range .easings}}    {{.name}}: {{.value}},
+{{end}}  },
+} as const;
+
+export const zIndex = {
+{{range .zIndex}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const breakpoints = {
+{{range .breakpoints}}  {{.name}}: {{.value}},
+{{end}}} as const;
+
+export const themes = {
+{{range .variants}}  {{.key}}: {
+    mode: {{.mode}} as const,
+    palette,
+    colors: {
+{{range .colors}}      {{.name}}: {{.value}},
+{{end}}    },
+    spacing,
+    radii,
+    borderWidths,
+    typography,
+    textStyles,
+    shadows,
+    motion,
+    zIndex,
+    breakpoints,
+  },
+{{end}}} as const;
+
+export type Theme = (typeof themes)[keyof typeof themes];
+export type ColorMode = keyof typeof themes;
+export type SpacingToken = keyof typeof spacing;
+export type RadiusToken = keyof typeof radii;
+export type TextStyleToken = keyof typeof textStyles;
+{{end}}

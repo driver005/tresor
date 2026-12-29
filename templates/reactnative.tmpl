@@ -1,0 +1,1142 @@
+{{define "rn_fuzzy_finder"}}import { useMemo, useState } from "react";
+import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export interface FuzzyFinderItem {
+  id: string;
+  name: string;
+  path?: string;
+  group?: string;
+  shortcut?: string;
+  keywords?: string;
+}
+
+export interface FuzzyFinderProps {
+  items: FuzzyFinderItem[];
+  placeholder?: string;
+  emptyLabel?: string;
+  style?: StyleProp<ViewStyle>;
+  onSelect?: (item: FuzzyFinderItem) => void;
+}
+
+interface FuzzyMatch {
+  item: FuzzyFinderItem;
+  nameMatch: number[] | null;
+  pathMatch: number[] | null;
+}
+
+interface FuzzyGroup {
+  label: string;
+  entries: Array<{ match: FuzzyMatch; index: number }>;
+}
+
+interface TextPart {
+  text: string;
+  match: boolean;
+}
+
+function subsequence(query: string, text: string): number[] | null {
+  if (!query) return [];
+  const needle = query.toLowerCase();
+  const haystack = text.toLowerCase();
+  const indices: number[] = [];
+  let cursor = 0;
+  for (let index = 0; index < haystack.length && cursor < needle.length; index++) {
+    if (haystack[index] === needle[cursor]) {
+      indices.push(index);
+      cursor++;
+    }
+  }
+  return cursor === needle.length ? indices : null;
+}
+
+function highlightParts(text: string, indices: number[] | null): TextPart[] {
+  if (!indices || indices.length === 0) return [{ text, match: false }];
+  const parts: TextPart[] = [];
+  let last = 0;
+  for (const index of indices) {
+    if (index > last) parts.push({ text: text.slice(last, index), match: false });
+    parts.push({ text: text[index] ?? "", match: true });
+    last = index + 1;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), match: false });
+  return parts;
+}
+
+export function FuzzyFinder({
+  items,
+  placeholder = "Search files, commands, and buffers…",
+  emptyLabel = "No matches",
+  style,
+  onSelect,
+}: FuzzyFinderProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const trimmed = query.trim();
+
+  const results = useMemo<FuzzyMatch[]>(() => {
+    if (!trimmed) return items.map((item) => ({ item, nameMatch: [], pathMatch: null }));
+    const matched: FuzzyMatch[] = [];
+    for (const item of items) {
+      const nameMatch = subsequence(trimmed, item.name);
+      const detail = [item.path ?? "", item.keywords ?? ""].filter(Boolean).join(" ");
+      const pathMatch = nameMatch ? null : subsequence(trimmed, detail);
+      if (nameMatch || pathMatch) matched.push({ item, nameMatch, pathMatch });
+    }
+    return matched;
+  }, [items, trimmed]);
+
+  const groups = useMemo<FuzzyGroup[]>(() => {
+    const ordered: FuzzyGroup[] = [];
+    results.forEach((match, index) => {
+      const label = match.item.group ?? "Results";
+      let group = ordered.find((entry) => entry.label === label);
+      if (!group) {
+        group = { label, entries: [] };
+        ordered.push(group);
+      }
+      group.entries.push({ match, index });
+    });
+    return ordered;
+  }, [results]);
+
+  const safeIndex = results.length ? Math.min(activeIndex, results.length - 1) : -1;
+  const choose = (item: FuzzyFinderItem) => onSelect?.(item);
+
+  return (
+    <View
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: colors.surfaceRaised,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        theme.shadows.md,
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          flexShrink: 0,
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+          borderBottomWidth: theme.borderWidths.thin,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <Text style={{"{{"}} color: colors.textMuted, fontSize: 14 }}>⌕</Text>
+        <TextInput
+          value={query}
+          onChangeText={(value) => {
+            setQuery(value);
+            setActiveIndex(0);
+          }}
+          onSubmitEditing={() => {
+            if (safeIndex >= 0) choose(results[safeIndex].item);
+          }}
+          placeholder={placeholder}
+          placeholderTextColor={colors.placeholder}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="go"
+          accessibilityLabel="Fuzzy search"
+          style={[
+            theme.textStyles.code,
+            { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, margin: 0, padding: 0, color: colors.text },
+          ]}
+        />
+        <Text
+          style={[
+            theme.textStyles["label-sm"],
+            {
+              paddingHorizontal: theme.spacing.sm,
+              paddingVertical: 2,
+              borderWidth: theme.borderWidths.thin,
+              borderColor: colors.border,
+              borderRadius: theme.radii.sm,
+              backgroundColor: colors.surface,
+              color: colors.textMuted,
+            },
+          ]}
+        >
+          esc
+        </Text>
+      </View>
+
+      <ScrollView
+        style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{"{{"}} padding: theme.spacing.xs, gap: 2 }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {results.length === 0 ? (
+          <Text style={[theme.textStyles.code, { padding: theme.spacing.sm, color: colors.textMuted }]}>
+            {emptyLabel}
+          </Text>
+        ) : (
+          groups.map((group) => (
+            <View key={group.label} style={{"{{"}} display: "flex", flexDirection: "column", gap: 2 }}>
+              <Text
+                style={[
+                  theme.textStyles.code,
+                  { paddingHorizontal: theme.spacing.sm, paddingTop: theme.spacing.sm, paddingBottom: 2, color: colors.textMuted },
+                ]}
+              >
+                {group.label}
+              </Text>
+              {group.entries.map(({ match, index }) => {
+                const active = index === safeIndex;
+                return (
+                  <Pressable
+                    key={match.item.id}
+                    accessibilityRole="button"
+                    accessibilityState={{"{{"}} selected: active }}
+                    onPress={() => {
+                      setActiveIndex(index);
+                      choose(match.item);
+                    }}
+                    style={{"{{"}}
+                      display: "flex",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: theme.spacing.sm,
+                      paddingHorizontal: theme.spacing.sm,
+                      paddingVertical: theme.spacing.xs,
+                      borderRadius: theme.radii.sm,
+                      backgroundColor: active ? colors.muted : "transparent",
+                      borderWidth: theme.borderWidths.thin,
+                      borderColor: active ? colors.primary : "transparent",
+                    }}
+                  >
+                    <Text style={[theme.textStyles.label, { flexShrink: 0, color: colors.text }]} numberOfLines={1}>
+                      {highlightParts(match.item.name, match.nameMatch).map((part, partIndex) => (
+                        <Text
+                          key={partIndex}
+                          style={part.match ? { color: colors.syntaxNumber, fontWeight: "700" } : undefined}
+                        >
+                          {part.text}
+                        </Text>
+                      ))}
+                    </Text>
+                    {match.item.path ? (
+                      <Text
+                        style={[
+                          theme.textStyles["label-sm"],
+                          { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, color: colors.textMuted },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {highlightParts(match.item.path, match.pathMatch).map((part, partIndex) => (
+                          <Text
+                            key={partIndex}
+                            style={part.match ? { color: colors.syntaxNumber, fontWeight: "700" } : undefined}
+                          >
+                            {part.text}
+                          </Text>
+                        ))}
+                      </Text>
+                    ) : (
+                      <View style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
+                    )}
+                    {match.item.shortcut ? (
+                      <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{match.item.shortcut}</Text>
+                    ) : null}
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))
+        )}
+      </ScrollView>
+
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          flexShrink: 0,
+          gap: theme.spacing.md,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.xs,
+          borderTopWidth: theme.borderWidths.thin,
+          borderTopColor: colors.border,
+        }}
+      >
+        <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>↑↓ navigate</Text>
+        <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>↵ open</Text>
+        <Text style={[theme.textStyles["label-sm"], { marginLeft: "auto", color: colors.textMuted }]}>
+          {results.length} {results.length === 1 ? "result" : "results"}
+        </Text>
+      </View>
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_buffer_list"}}import { useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export interface BufferItem {
+  id: string;
+  name: string;
+  path?: string;
+  dirty?: boolean;
+  shortcut?: string;
+}
+
+export interface BufferListProps {
+  items: BufferItem[];
+  activeId?: string;
+  title?: string;
+  style?: StyleProp<ViewStyle>;
+  onSelect?: (item: BufferItem) => void;
+}
+
+export function BufferList({
+  items,
+  activeId,
+  title = "Open buffers",
+  style,
+  onSelect,
+}: BufferListProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [currentId, setCurrentId] = useState(activeId ?? items[0]?.id ?? "");
+  const active = activeId ?? currentId;
+
+  return (
+    <View
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexShrink: 0,
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+          borderBottomWidth: theme.borderWidths.thin,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <Text style={[theme.textStyles.code, { color: colors.textMuted }]}>{title}</Text>
+        <View
+          style={{"{{"}}
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: 1,
+            borderRadius: theme.radii.full,
+            backgroundColor: colors.primary,
+          }}
+        >
+          <Text style={[theme.textStyles["label-sm"], { color: colors.primaryForeground }]}>{items.length}</Text>
+        </View>
+      </View>
+      <ScrollView
+        style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{"{{"}} padding: theme.spacing.xs, gap: 2 }}
+      >
+        {items.map((item) => {
+          const selected = item.id === active;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityState={{"{{"}} selected }}
+              onPress={() => {
+                setCurrentId(item.id);
+                onSelect?.(item);
+              }}
+              style={{"{{"}}
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: theme.spacing.sm,
+                paddingHorizontal: theme.spacing.sm,
+                paddingVertical: theme.spacing.xs,
+                borderRadius: theme.radii.sm,
+                backgroundColor: selected ? colors.muted : "transparent",
+                borderWidth: theme.borderWidths.thin,
+                borderColor: selected ? colors.primary : "transparent",
+              }}
+            >
+              <Text
+                style={[theme.textStyles.label, { flexShrink: 0, color: selected ? colors.text : colors.textMuted }]}
+                numberOfLines={1}
+              >
+                {item.name}
+              </Text>
+              {item.path ? (
+                <Text
+                  style={[
+                    theme.textStyles["label-sm"],
+                    { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, color: colors.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {item.path}
+                </Text>
+              ) : (
+                <View style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0 }} />
+              )}
+              {item.dirty ? (
+                <View
+                  style={{"{{"}}
+                    width: 6,
+                    height: 6,
+                    borderRadius: theme.radii.full,
+                    backgroundColor: colors.syntaxNumber,
+                  }}
+                />
+              ) : null}
+              {item.shortcut ? (
+                <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{item.shortcut}</Text>
+              ) : null}
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_file_tree"}}import { useState } from "react";
+import type { ReactNode } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type FileTreeStatus = "modified" | "added" | "deleted" | "untracked";
+
+export interface FileTreeEntry {
+  id: string;
+  name: string;
+  kind: "file" | "directory";
+  status?: FileTreeStatus;
+  count?: number | string;
+  expanded?: boolean;
+  children?: FileTreeEntry[];
+}
+
+export interface FileTreeProps {
+  entries: FileTreeEntry[];
+  title?: string;
+  activeId?: string;
+  footer?: string;
+  style?: StyleProp<ViewStyle>;
+  onCreate?: () => void;
+  onRefresh?: () => void;
+  onSelect?: (entry: FileTreeEntry) => void;
+  onToggle?: (entry: FileTreeEntry, expanded: boolean) => void;
+}
+
+const statusGlyphs: Record<FileTreeStatus, string> = {
+  modified: "M",
+  added: "A",
+  deleted: "D",
+  untracked: "?",
+};
+
+function collectExpanded(entries: FileTreeEntry[]): string[] {
+  const ids: string[] = [];
+  const visit = (list: FileTreeEntry[]) => {
+    for (const entry of list) {
+      if (entry.kind !== "directory") continue;
+      if (entry.expanded !== false) ids.push(entry.id);
+      if (entry.children) visit(entry.children);
+    }
+  };
+  visit(entries);
+  return ids;
+}
+
+export function FileTree({
+  entries,
+  title = "Project",
+  activeId,
+  footer,
+  style,
+  onCreate,
+  onRefresh,
+  onSelect,
+  onToggle,
+}: FileTreeProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [expanded, setExpanded] = useState<string[]>(() => collectExpanded(entries));
+
+  const isOpen = (entry: FileTreeEntry) =>
+    entry.kind === "directory" && expanded.includes(entry.id);
+
+  const toggle = (entry: FileTreeEntry) => {
+    if (entry.kind !== "directory") return;
+    const open = expanded.includes(entry.id);
+    setExpanded(open ? expanded.filter((id) => id !== entry.id) : [...expanded, entry.id]);
+    onToggle?.(entry, !open);
+  };
+
+  const activate = (entry: FileTreeEntry) => {
+    if (entry.kind === "directory") toggle(entry);
+    onSelect?.(entry);
+  };
+
+  const renderEntries = (list: FileTreeEntry[], depth: number): ReactNode[] =>
+    list.flatMap((entry) => {
+      const directory = entry.kind === "directory";
+      const open = isOpen(entry);
+      const active = entry.id === activeId;
+      const guides: ReactNode[] = [];
+      for (let index = 0; index < depth; index++) {
+        guides.push(
+          <View
+            key={index}
+            style={{"{{"}}
+              width: 14,
+              alignSelf: "stretch",
+              borderLeftWidth: theme.borderWidths.thin,
+              borderLeftColor: colors.border,
+            }}
+          />,
+        );
+      }
+      const row = (
+        <Pressable
+          key={entry.id}
+          accessibilityRole="button"
+          accessibilityState={{"{{"}} selected: active, expanded: directory ? open : undefined }}
+          onPress={() => activate(entry)}
+          style={{"{{"}}
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: theme.spacing.sm,
+            paddingHorizontal: theme.spacing.sm,
+            paddingVertical: theme.spacing.xs,
+            borderRadius: theme.radii.sm,
+            backgroundColor: active ? colors.muted : "transparent",
+            borderWidth: theme.borderWidths.thin,
+            borderColor: active ? colors.primary : "transparent",
+          }}
+        >
+          {depth > 0 ? (
+            <View style={{"{{"}} display: "flex", flexDirection: "row", alignSelf: "stretch" }}>{guides}</View>
+          ) : null}
+          <Text
+            style={[
+              theme.textStyles["label-sm"],
+              { width: 12, flexShrink: 0, color: directory ? colors.primary : colors.textMuted },
+            ]}
+          >
+            {directory ? (open ? "▾" : "▸") : " "}
+          </Text>
+          <Text
+            style={[
+              theme.textStyles.label,
+              {
+                flexGrow: 1,
+                flexShrink: 1,
+                flexBasis: 0,
+                minWidth: 0,
+                color: active || depth === 0 ? colors.text : colors.textMuted,
+                fontWeight: depth === 0 ? "600" : "500",
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {entry.name}
+          </Text>
+          {entry.status ? (
+            <Text
+              style={[
+                theme.textStyles["label-sm"],
+                {
+                  flexShrink: 0,
+                  color:
+                    entry.status === "modified"
+                      ? colors.syntaxType
+                      : entry.status === "added"
+                        ? colors.success
+                        : entry.status === "deleted"
+                          ? colors.danger
+                          : colors.textMuted,
+                },
+              ]}
+            >
+              {statusGlyphs[entry.status]}
+            </Text>
+          ) : null}
+          {entry.count !== undefined ? (
+            <Text style={[theme.textStyles["label-sm"], { flexShrink: 0, color: colors.textMuted }]}>
+              {entry.count}
+            </Text>
+          ) : null}
+        </Pressable>
+      );
+      return directory && open && entry.children
+        ? [row, ...renderEntries(entry.children, depth + 1)]
+        : [row];
+    });
+
+  return (
+    <View
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexShrink: 0,
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+          borderBottomWidth: theme.borderWidths.thin,
+          borderBottomColor: colors.border,
+        }}
+      >
+        <Text style={[theme.textStyles.code, { color: colors.textMuted }]}>▾ {title}</Text>
+        {onCreate || onRefresh ? (
+          <View style={{"{{"}} display: "flex", flexDirection: "row", alignItems: "center", gap: theme.spacing.xs }}>
+            {onCreate ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="New file" onPress={onCreate}>
+                <Text style={[theme.textStyles.label, { color: colors.textMuted }]}>+</Text>
+              </Pressable>
+            ) : null}
+            {onRefresh ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Refresh files" onPress={onRefresh}>
+                <Text style={[theme.textStyles.label, { color: colors.textMuted }]}>↻</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+      <ScrollView
+        style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{"{{"}} padding: theme.spacing.xs, gap: 1 }}
+      >
+        {entries.length === 0 ? (
+          <Text style={[theme.textStyles["label-sm"], { padding: theme.spacing.sm, color: colors.textMuted }]}>
+            No files in this workspace.
+          </Text>
+        ) : (
+          renderEntries(entries, 0)
+        )}
+      </ScrollView>
+      {footer ? (
+        <View
+          style={{"{{"}}
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            flexShrink: 0,
+            paddingHorizontal: theme.spacing.md,
+            paddingVertical: theme.spacing.xs,
+            borderTopWidth: theme.borderWidths.thin,
+            borderTopColor: colors.border,
+          }}
+        >
+          <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{footer}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_index"}}export { ThemeProvider, useTheme } from "./ThemeProvider";
+export type { ThemeContextValue, ThemeProviderProps } from "./ThemeProvider";
+export { Button } from "./Button";
+export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
+export { Input } from "./Input";
+export type { InputProps, InputSize } from "./Input";
+export { Card } from "./Card";
+export type { CardPadding, CardProps, CardVariant } from "./Card";
+export { Badge } from "./Badge";
+export type { BadgeProps, BadgeSize, BadgeVariant } from "./Badge";
+export { Flex, Row, Column } from "./Layout";
+export type { FlexAlign, FlexJustify, FlexProps, RowProps, ColumnProps } from "./Layout";
+export { FuzzyFinder } from "./FuzzyFinder";
+export type { FuzzyFinderItem, FuzzyFinderProps } from "./FuzzyFinder";
+export { BufferList } from "./BufferList";
+export type { BufferItem, BufferListProps } from "./BufferList";
+export { FileTree } from "./FileTree";
+export type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./FileTree";
+export {
+  themes,
+  palette,
+  spacing,
+  radii,
+  borderWidths,
+  typography,
+  textStyles,
+  shadows,
+  motion,
+  zIndex,
+  breakpoints,
+} from "./theme";
+export { icons, iconNames } from "./icons";
+export type { IconName } from "./icons";
+export type { Theme, ColorMode, SpacingToken, RadiusToken, TextStyleToken } from "./theme";
+{{end}}
+
+{{define "rn_theme_provider"}}import { createContext, useContext } from "react";
+import type { ReactNode } from "react";
+import { useColorScheme } from "react-native";
+import { themes } from "./theme";
+import type { ColorMode, Theme } from "./theme";
+
+export interface ThemeContextValue {
+  theme: Theme;
+  mode: ColorMode;
+  systemMode: ColorMode;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export interface ThemeProviderProps {
+  mode?: ColorMode;
+  children: ReactNode;
+}
+
+export function ThemeProvider({ mode, children }: ThemeProviderProps) {
+  const system = useColorScheme();
+  const systemMode: ColorMode = system === "dark" ? {{.darkMode}} : {{.lightMode}};
+  const resolved: ColorMode = mode ?? systemMode;
+  const value: ThemeContextValue = { theme: themes[resolved], mode: resolved, systemMode };
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): ThemeContextValue {
+  const value = useContext(ThemeContext);
+  if (!value) {
+    throw new Error("useTheme must be used inside ThemeProvider");
+  }
+  return value;
+}
+{{end}}
+
+{{define "rn_button"}}import { Pressable, Text } from "react-native";
+import type { PressableProps, StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
+
+export interface ButtonProps extends Omit<PressableProps, "children" | "style"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  children: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  disabled = false,
+  children,
+  style,
+  ...rest
+}: ButtonProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const palettes = {
+    primary: { bg: colors.primary, hover: colors.primaryHover, fg: colors.primaryForeground, border: "transparent" },
+    secondary: { bg: colors.secondary, hover: colors.secondaryHover, fg: colors.secondaryForeground, border: "transparent" },
+    outline: { bg: colors.surface, hover: colors.muted, fg: colors.text, border: colors.border },
+    ghost: { bg: "transparent", hover: colors.muted, fg: colors.text, border: "transparent" },
+    danger: { bg: colors.danger, hover: colors.dangerHover, fg: colors.dangerForeground, border: "transparent" },
+  } as const;
+  const metrics = {
+    sm: { paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs, gap: theme.spacing.xs, text: theme.textStyles["label-sm"] },
+    md: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.sm, gap: theme.spacing.xs, text: theme.textStyles.label },
+    lg: { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md, gap: theme.spacing.sm, text: theme.textStyles["label-lg"] },
+  } as const;
+  const palette = palettes[variant];
+  const metric = metrics[size];
+  const inactive = Boolean(disabled);
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{"{{"}} disabled: inactive {{"}}"}}
+      disabled={disabled}
+      {...rest}
+      style={({ pressed }) => [
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 1,
+          gap: metric.gap,
+          paddingHorizontal: metric.paddingHorizontal,
+          paddingVertical: metric.paddingVertical,
+          backgroundColor: inactive ? colors.disabled : pressed ? palette.hover : palette.bg,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: inactive ? "transparent" : palette.border,
+          borderRadius: theme.radii.full,
+        },
+        style,
+      ]}
+    >
+      <Text style={[metric.text, { color: inactive ? colors.disabledForeground : palette.fg }]}>
+        {children}
+      </Text>
+    </Pressable>
+  );
+}
+{{end}}
+
+{{define "rn_input"}}import { useState } from "react";
+import { TextInput, View } from "react-native";
+import type { StyleProp, TextInputProps, TextStyle, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type InputSize = "sm" | "md" | "lg";
+
+export interface InputProps extends Omit<TextInputProps, "style"> {
+  size?: InputSize;
+  invalid?: boolean;
+  disabled?: boolean;
+  style?: StyleProp<TextStyle>;
+  containerStyle?: StyleProp<ViewStyle>;
+}
+
+export function Input({
+  size = "md",
+  invalid = false,
+  disabled = false,
+  editable = true,
+  style,
+  containerStyle,
+  onFocus,
+  onBlur,
+  ...rest
+}: InputProps) {
+  const { theme } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const colors = theme.colors;
+  const inactive = Boolean(disabled) || editable === false;
+  const padding = {
+    sm: { horizontal: theme.spacing.sm, vertical: theme.spacing.xs, text: theme.textStyles["body-sm"] },
+    md: { horizontal: theme.spacing.md, vertical: theme.spacing.sm, text: theme.textStyles.body },
+    lg: { horizontal: theme.spacing.lg, vertical: theme.spacing.md, text: theme.textStyles.body },
+  }[size];
+
+  return (
+    <View
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "row",
+          alignItems: "center",
+          flexShrink: 1,
+          paddingHorizontal: padding.horizontal,
+          paddingVertical: padding.vertical,
+          backgroundColor: inactive ? colors.disabled : colors.inputBackground,
+          borderWidth: focused && !inactive ? theme.borderWidths.thick : theme.borderWidths.thin,
+          borderColor: invalid ? colors.danger : focused ? colors.focusRing : colors.border,
+          borderRadius: theme.radii.lg,
+        },
+        containerStyle,
+      ]}
+    >
+      <TextInput
+        {...rest}
+        editable={!inactive}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        placeholderTextColor={inactive ? colors.disabledForeground : colors.placeholder}
+        style={[
+          padding.text,
+          {
+            flexGrow: 1,
+            flexShrink: 1,
+            flexBasis: 0,
+            width: "100%",
+            height: "100%",
+            minWidth: 0,
+            minHeight: 0,
+            margin: 0,
+            padding: 0,
+            borderWidth: 0,
+            backgroundColor: "transparent",
+            color: inactive ? colors.disabledForeground : colors.text,
+          },
+          style,
+        ]}
+      />
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_card"}}import { View } from "react-native";
+import type { StyleProp, ViewProps, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type CardVariant = "flat" | "elevated";
+export type CardPadding = "sm" | "md" | "lg";
+
+export interface CardProps extends Omit<ViewProps, "style"> {
+  variant?: CardVariant;
+  padding?: CardPadding;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Card({ variant = "flat", padding = "md", style, ...rest }: CardProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const metrics = {
+    sm: { padding: theme.spacing.md, gap: theme.spacing.sm },
+    md: { padding: theme.spacing.lg, gap: theme.spacing.md },
+    lg: { padding: theme.spacing.xl, gap: theme.spacing.lg },
+  }[padding];
+
+  return (
+    <View
+      {...rest}
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "column",
+          flexShrink: 1,
+          gap: metrics.gap,
+          padding: metrics.padding,
+          backgroundColor: variant === "elevated" ? colors.surfaceRaised : colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.lg,
+        },
+        ...(variant === "elevated" ? [theme.shadows.md] : []),
+        style,
+      ]}
+    />
+  );
+}
+{{end}}
+
+{{define "rn_badge"}}import { Text, View } from "react-native";
+import type { StyleProp, ViewProps, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type BadgeVariant = "neutral" | "primary" | "accent" | "success" | "warning" | "danger";
+export type BadgeSize = "sm" | "md";
+
+export interface BadgeProps extends Omit<ViewProps, "children" | "style"> {
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  children: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Badge({ variant = "neutral", size = "md", children, style, ...rest }: BadgeProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const palettes = {
+    neutral: { bg: colors.muted, fg: colors.text },
+    primary: { bg: colors.primary, fg: colors.primaryForeground },
+    accent: { bg: colors.accent, fg: colors.accentForeground },
+    success: { bg: colors.success, fg: colors.successForeground },
+    warning: { bg: colors.warning, fg: colors.warningForeground },
+    danger: { bg: colors.danger, fg: colors.dangerForeground },
+  } as const;
+  const metrics = {
+    sm: { paddingHorizontal: theme.spacing.sm, paddingVertical: theme.spacing.xs, text: theme.textStyles["label-sm"] },
+    md: { paddingHorizontal: theme.spacing.md, paddingVertical: theme.spacing.xs, text: theme.textStyles.label },
+  } as const;
+  const palette = palettes[variant];
+  const metric = metrics[size];
+
+  return (
+    <View
+      {...rest}
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 1,
+          gap: theme.spacing.xs,
+          paddingHorizontal: metric.paddingHorizontal,
+          paddingVertical: metric.paddingVertical,
+          backgroundColor: palette.bg,
+          borderRadius: theme.radii.full,
+        },
+        style,
+      ]}
+    >
+      <Text style={[metric.text, { color: palette.fg }]}>{children}</Text>
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_layout"}}import { View } from "react-native";
+import type { ReactNode } from "react";
+import type { StyleProp, ViewProps, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+import type { SpacingToken } from "./theme";
+
+export type FlexAlign = "start" | "center" | "end" | "stretch";
+export type FlexJustify = "start" | "center" | "end" | "between";
+
+export interface FlexProps extends Omit<ViewProps, "style" | "children"> {
+  direction?: "row" | "column";
+  gap?: SpacingToken;
+  align?: FlexAlign;
+  justify?: FlexJustify;
+  wrap?: boolean;
+  grow?: boolean;
+  style?: StyleProp<ViewStyle>;
+  children?: ReactNode;
+}
+
+export function Flex({
+  direction = "row",
+  gap,
+  align = "stretch",
+  justify = "start",
+  wrap = false,
+  grow = false,
+  style,
+  children,
+  ...rest
+}: FlexProps) {
+  const { theme } = useTheme();
+  const alignments = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" } as const;
+  const justifications = { start: "flex-start", center: "center", end: "flex-end", between: "space-between" } as const;
+
+  return (
+    <View
+      {...rest}
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: direction === "row" ? "row" : "column",
+          flexWrap: wrap ? "wrap" : "nowrap",
+          alignItems: alignments[align],
+          justifyContent: justifications[justify],
+          ...(gap ? { gap: theme.spacing[gap] } : {}),
+          ...(grow ? { flexGrow: 1, flexBasis: 0 } : {}),
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
+
+export type RowProps = Omit<FlexProps, "direction" | "wrap"> & { wrap?: boolean };
+
+export function Row({ wrap = true, ...rest }: RowProps) {
+  return <Flex direction="row" wrap={wrap} {...rest} />;
+}
+
+export type ColumnProps = Omit<FlexProps, "direction" | "wrap"> & { wrap?: boolean };
+
+export function Column({ wrap = false, ...rest }: ColumnProps) {
+  return <Flex direction="column" wrap={wrap} {...rest} />;
+}
+{{end}}

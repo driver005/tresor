@@ -1,0 +1,218 @@
+{{define "gpui_theme"}}use gpui::*;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThemeMode {
+{{range .variants}}    {{.enumName}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemePalette {
+{{range .paletteFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeColors {
+{{range .colorFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeSpacing {
+{{range .spacingFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeRadii {
+{{range .radiiFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeBorderWidths {
+{{range .borderFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeFontFamilies {
+{{range .familyFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeFontSizes {
+{{range .sizeFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeFontWeights {
+{{range .weightFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeLineHeights {
+{{range .lineHeightFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeLetterSpacings {
+{{range .letterSpacingFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeTypography {
+    pub families: ThemeFontFamilies,
+    pub sizes: ThemeFontSizes,
+    pub weights: ThemeFontWeights,
+    pub line_heights: ThemeLineHeights,
+    pub letter_spacings: ThemeLetterSpacings,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeTextStyle {
+    pub font_family: &'static str,
+    pub font_size: Pixels,
+    pub font_weight: FontWeight,
+    pub line_height: Pixels,
+    pub letter_spacing: Pixels,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeTextStyles {
+{{range .textStyleFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeShadow {
+    pub x: Pixels,
+    pub y: Pixels,
+    pub blur: Pixels,
+    pub spread: Pixels,
+    pub color: Rgba,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeShadows {
+{{range .shadowFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeDurations {
+{{range .durationFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeEasings {
+{{range .easingFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeMotion {
+    pub durations: ThemeDurations,
+    pub easings: ThemeEasings,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeZIndex {
+{{range .zIndexFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct ThemeBreakpoints {
+{{range .breakpointFields}}    pub {{.name}}: {{.type}},
+{{end}}}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Theme {
+    pub mode: ThemeMode,
+    pub palette: ThemePalette,
+    pub colors: ThemeColors,
+    pub spacing: ThemeSpacing,
+    pub radii: ThemeRadii,
+    pub border_widths: ThemeBorderWidths,
+    pub typography: ThemeTypography,
+    pub text_styles: ThemeTextStyles,
+    pub shadows: ThemeShadows,
+    pub motion: ThemeMotion,
+    pub z_index: ThemeZIndex,
+    pub breakpoints: ThemeBreakpoints,
+}
+
+impl Theme {
+{{range .variants}}    pub fn {{.methodName}}() -> Self {
+        Self::from_colors(ThemeMode::{{.enumName}}, ThemeColors {
+{{range .colorInits}}            {{.name}}: {{.value}},
+{{end}}        })
+    }
+
+{{end}}    pub fn for_mode(mode: ThemeMode) -> Self {
+        match mode {
+{{range .variants}}            ThemeMode::{{.enumName}} => Self::{{.methodName}}(),
+{{end}}        }
+    }
+
+    fn from_colors(mode: ThemeMode, colors: ThemeColors) -> Self {
+        Self {
+            mode,
+            palette: ThemePalette {
+{{range .paletteInits}}                {{.name}}: {{.value}},
+{{end}}            },
+            colors,
+            spacing: ThemeSpacing {
+{{range .spacingInits}}                {{.name}}: {{.value}},
+{{end}}            },
+            radii: ThemeRadii {
+{{range .radiiInits}}                {{.name}}: {{.value}},
+{{end}}            },
+            border_widths: ThemeBorderWidths {
+{{range .borderInits}}                {{.name}}: {{.value}},
+{{end}}            },
+            typography: ThemeTypography {
+                families: ThemeFontFamilies {
+{{range .familyInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+                sizes: ThemeFontSizes {
+{{range .sizeInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+                weights: ThemeFontWeights {
+{{range .weightInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+                line_heights: ThemeLineHeights {
+{{range .lineHeightInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+                letter_spacings: ThemeLetterSpacings {
+{{range .letterSpacingInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+            },
+            text_styles: ThemeTextStyles {
+{{range .textStyleInits}}                {{.name}}: ThemeTextStyle {
+                    font_family: {{.family}},
+                    font_size: px({{.fontSize}}),
+                    font_weight: FontWeight({{.fontWeight}}),
+                    line_height: px({{.lineHeight}}),
+                    letter_spacing: px({{.letterSpacing}}),
+                },
+{{end}}            },
+            shadows: ThemeShadows {
+{{range .shadowInits}}                {{.name}}: ThemeShadow {
+                    x: px({{.x}}),
+                    y: px({{.y}}),
+                    blur: px({{.blur}}),
+                    spread: px({{.spread}}),
+                    color: {{.color}},
+                },
+{{end}}            },
+            motion: ThemeMotion {
+                durations: ThemeDurations {
+{{range .durationInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+                easings: ThemeEasings {
+{{range .easingInits}}                    {{.name}}: {{.value}},
+{{end}}                },
+            },
+            z_index: ThemeZIndex {
+{{range .zIndexInits}}                {{.name}}: {{.value}},
+{{end}}            },
+            breakpoints: ThemeBreakpoints {
+{{range .breakpointInits}}                {{.name}}: {{.value}},
+{{end}}            },
+        }
+    }
+}
+{{end}}

@@ -1,0 +1,800 @@
+{{define "svelte_button"}}<script lang="ts">
+  import type { ButtonProps } from "./types";
+
+  let {
+    variant = "primary",
+    size = "md",
+    type = "button",
+    class: className = "",
+    children,
+    ...rest
+  }: ButtonProps = $props();
+
+  const classes = $derived(
+    ["trs-button", "trs-button--" + variant, "trs-button--" + size, className]
+      .filter(Boolean)
+      .join(" "),
+  );
+</script>
+
+<button class={classes} {type} {...rest}>
+  {@render children?.()}
+</button>
+{{end}}
+
+{{define "svelte_input"}}<script lang="ts">
+  import type { InputProps } from "./types";
+
+  let {
+    size = "md",
+    invalid = false,
+    class: className = "",
+    containerClass = "",
+    disabled = false,
+    "aria-invalid": ariaInvalid,
+    ...rest
+  }: InputProps = $props();
+
+  const rootClasses = $derived(
+    [
+      "trs-input",
+      "trs-input--" + size,
+      invalid ? "trs-input--invalid" : "",
+      disabled ? "trs-input--disabled" : "",
+      containerClass,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+  const controlClasses = $derived(["trs-input__control", className].filter(Boolean).join(" "));
+</script>
+
+<div class={rootClasses}>
+  <input
+    class={controlClasses}
+    {disabled}
+    aria-invalid={invalid ? "true" : ariaInvalid}
+    {...rest}
+  />
+</div>
+{{end}}
+
+{{define "svelte_card"}}<script lang="ts">
+  import type { CardProps } from "./types";
+
+  let {
+    variant = "flat",
+    padding = "md",
+    class: className = "",
+    children,
+    ...rest
+  }: CardProps = $props();
+
+  const classes = $derived(
+    ["trs-card", "trs-card--" + variant, "trs-card--" + padding, className]
+      .filter(Boolean)
+      .join(" "),
+  );
+</script>
+
+<div class={classes} {...rest}>
+  {@render children?.()}
+</div>
+{{end}}
+
+{{define "svelte_badge"}}<script lang="ts">
+  import type { BadgeProps } from "./types";
+
+  let {
+    variant = "neutral",
+    size = "md",
+    class: className = "",
+    children,
+    ...rest
+  }: BadgeProps = $props();
+
+  const classes = $derived(
+    ["trs-badge", "trs-badge--" + variant, "trs-badge--" + size, className]
+      .filter(Boolean)
+      .join(" "),
+  );
+</script>
+
+<span class={classes} {...rest}>
+  {@render children?.()}
+</span>
+{{end}}
+
+{{define "svelte_flex"}}<script lang="ts">
+  import type { FlexProps } from "./types";
+
+  let {
+    direction = "row",
+    gap = undefined,
+    align = "stretch",
+    justify = "start",
+    wrap = false,
+    grow = false,
+    class: className = "",
+    style = undefined,
+    children,
+    ...rest
+  }: FlexProps = $props();
+
+  const classes = $derived(
+    [
+      "trs-flex",
+      "trs-fill",
+      direction === "row" ? "trs-flex-row" : "trs-flex-col",
+      wrap ? "trs-flex-wrap" : "trs-flex-nowrap",
+      "trs-items-" + align,
+      "trs-justify-" + justify,
+      grow ? "trs-grow" : "",
+      className,
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
+  const layoutStyle = $derived(
+    (gap ? "gap: var(--trs-spacing-" + gap + ");" : "") + (style ? " " + style : ""),
+  );
+</script>
+
+<div class={classes} style={layoutStyle || undefined} {...rest}>
+  {@render children?.()}
+</div>
+{{end}}
+
+{{define "svelte_row"}}<script lang="ts">
+  import Flex from "./Flex.svelte";
+  import type { RowProps } from "./types";
+
+  let {
+    wrap = true,
+    gap = undefined,
+    align = "stretch",
+    justify = "start",
+    grow = false,
+    class: className = "",
+    style = undefined,
+    children,
+    ...rest
+  }: RowProps = $props();
+</script>
+
+<Flex
+  direction="row"
+  {wrap}
+  {gap}
+  {align}
+  {justify}
+  {grow}
+  class={className}
+  {style}
+  {...rest}
+>
+  {@render children?.()}
+</Flex>
+{{end}}
+
+{{define "svelte_column"}}<script lang="ts">
+  import Flex from "./Flex.svelte";
+  import type { ColumnProps } from "./types";
+
+  let {
+    wrap = false,
+    gap = undefined,
+    align = "stretch",
+    justify = "start",
+    grow = false,
+    class: className = "",
+    style = undefined,
+    children,
+    ...rest
+  }: ColumnProps = $props();
+</script>
+
+<Flex
+  direction="column"
+  {wrap}
+  {gap}
+  {align}
+  {justify}
+  {grow}
+  class={className}
+  {style}
+  {...rest}
+>
+  {@render children?.()}
+</Flex>
+{{end}}
+
+{{define "svelte_fuzzy_finder"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import Icon from "./Icon.svelte";
+  import type { FuzzyFinderItem, FuzzyFinderProps } from "./types";
+
+  interface HighlightSegment {
+    text: string;
+    match: boolean;
+  }
+
+  interface FuzzyMatch {
+    item: FuzzyFinderItem;
+    nameMatch: number[] | null;
+    pathMatch: number[] | null;
+  }
+
+  interface FuzzyGroup {
+    label: string;
+    entries: Array<{ match: FuzzyMatch; index: number }>;
+  }
+
+  let {
+    items,
+    placeholder = "Search files, commands, and buffers…",
+    emptyLabel = "No matches",
+    initialQuery = "",
+    onSelect = undefined,
+    class: className = "",
+    ...rest
+  }: FuzzyFinderProps = $props();
+
+  let query = $state(untrack(() => initialQuery));
+  let activeIndex = $state(0);
+
+  function subsequence(queryText: string, text: string): number[] | null {
+    if (!queryText) return [];
+    const needle = queryText.toLowerCase();
+    const haystack = text.toLowerCase();
+    const indices: number[] = [];
+    let cursor = 0;
+    for (let index = 0; index < haystack.length && cursor < needle.length; index++) {
+      if (haystack[index] === needle[cursor]) {
+        indices.push(index);
+        cursor++;
+      }
+    }
+    return cursor === needle.length ? indices : null;
+  }
+
+  function segments(text: string, indices: number[] | null): HighlightSegment[] {
+    if (!indices || indices.length === 0) return [{ text, match: false }];
+    const parts: HighlightSegment[] = [];
+    let last = 0;
+    for (const index of indices) {
+      if (index > last) parts.push({ text: text.slice(last, index), match: false });
+      parts.push({ text: text[index] ?? "", match: true });
+      last = index + 1;
+    }
+    if (last < text.length) parts.push({ text: text.slice(last), match: false });
+    return parts;
+  }
+
+  const trimmed = $derived(query.trim());
+  const results = $derived.by<FuzzyMatch[]>(() => {
+    if (!trimmed) return items.map((item) => ({ item, nameMatch: [], pathMatch: null }));
+    const matched: FuzzyMatch[] = [];
+    for (const item of items) {
+      const nameMatch = subsequence(trimmed, item.name);
+      const detail = [item.path ?? "", item.keywords ?? ""].filter(Boolean).join(" ");
+      const pathMatch = nameMatch ? null : subsequence(trimmed, detail);
+      if (nameMatch || pathMatch) matched.push({ item, nameMatch, pathMatch });
+    }
+    return matched;
+  });
+  const groups = $derived.by<FuzzyGroup[]>(() => {
+    const ordered: FuzzyGroup[] = [];
+    results.forEach((match, index) => {
+      const label = match.item.group ?? "Results";
+      let group = ordered.find((entry) => entry.label === label);
+      if (!group) {
+        group = { label, entries: [] };
+        ordered.push(group);
+      }
+      group.entries.push({ match, index });
+    });
+    return ordered;
+  });
+  const safeIndex = $derived(results.length ? Math.min(activeIndex, results.length - 1) : -1);
+
+  function setQuery(value: string) {
+    query = value;
+    activeIndex = 0;
+  }
+
+  function choose(item: FuzzyFinderItem) {
+    onSelect?.(item);
+  }
+
+  function handleKeyDown(event: KeyboardEvent) {
+    if (event.key === "ArrowDown" && results.length) {
+      event.preventDefault();
+      activeIndex = (safeIndex + 1) % results.length;
+    } else if (event.key === "ArrowUp" && results.length) {
+      event.preventDefault();
+      activeIndex = (safeIndex - 1 + results.length) % results.length;
+    } else if (event.key === "Enter" && safeIndex >= 0) {
+      event.preventDefault();
+      choose(results[safeIndex].item);
+    } else if (event.key === "Escape") {
+      setQuery("");
+    }
+  }
+</script>
+
+{#snippet highlight(text: string, indices: number[] | null)}
+  {#each segments(text, indices) as part, segmentIndex (segmentIndex)}
+    {#if part.match}<mark class="trs-fuzzy-finder__match">{part.text}</mark>{:else}{part.text}{/if}
+  {/each}
+{/snippet}
+
+<div
+  class={["trs-fuzzy-finder", className].filter(Boolean).join(" ")}
+  role="group"
+  aria-label="Fuzzy finder"
+  {...rest}
+>
+  <div class="trs-fuzzy-finder__search">
+    <Icon name="search" aria-hidden="true" />
+    <input
+      class="trs-palette__input"
+      type="text"
+      value={query}
+      {placeholder}
+      autocomplete="off"
+      spellcheck="false"
+      aria-label="Fuzzy search"
+      oninput={(event) => setQuery(event.currentTarget.value)}
+      onkeydown={handleKeyDown}
+    />
+    <span class="trs-keycap">esc</span>
+  </div>
+  <div class="trs-fuzzy-finder__results" role="listbox" aria-label="Fuzzy results">
+    {#if results.length === 0}
+      <div class="trs-fuzzy-finder__group">{emptyLabel}</div>
+    {:else}
+      {#each groups as group (group.label)}
+        <div class="trs-fuzzy-finder__contents" role="presentation">
+          <div class="trs-fuzzy-finder__group">{group.label}</div>
+          {#each group.entries as entry (entry.match.item.id)}
+            <button
+              class={"trs-fuzzy-finder__item" + (entry.index === safeIndex ? " trs-fuzzy-finder__item--active" : "")}
+              type="button"
+              role="option"
+              aria-selected={entry.index === safeIndex ? "true" : "false"}
+              onmouseenter={() => (activeIndex = entry.index)}
+              onfocus={() => (activeIndex = entry.index)}
+              onclick={() => choose(entry.match.item)}
+            >
+              <Icon name={entry.match.item.icon ?? "file-text"} aria-hidden="true" />
+              <span class="trs-fuzzy-finder__name">
+                {@render highlight(entry.match.item.name, entry.match.nameMatch)}
+              </span>
+              {#if entry.match.item.path}
+                <span class="trs-fuzzy-finder__path">
+                  {@render highlight(entry.match.item.path, entry.match.pathMatch)}
+                </span>
+              {/if}
+              {#if entry.match.item.shortcut}
+                <span class="trs-keycap">{entry.match.item.shortcut}</span>
+              {/if}
+            </button>
+          {/each}
+        </div>
+      {/each}
+    {/if}
+  </div>
+  <div class="trs-fuzzy-finder__footer">
+    <span class="trs-fuzzy-finder__hint">
+      <span class="trs-keycap">↑</span><span class="trs-keycap">↓</span>navigate
+    </span>
+    <span class="trs-fuzzy-finder__hint"><span class="trs-keycap">↵</span>open</span>
+    <span class="trs-fuzzy-finder__hint"><span class="trs-keycap">esc</span>clear</span>
+    <span class="trs-fuzzy-finder__hint trs-fuzzy-finder__count">
+      {results.length} {results.length === 1 ? "result" : "results"}
+    </span>
+  </div>
+</div>
+{{end}}
+
+{{define "svelte_buffer_list"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import Icon from "./Icon.svelte";
+  import type { BufferItem, BufferListProps } from "./types";
+
+  let {
+    items,
+    activeId = undefined,
+    title = "Open buffers",
+    onSelect = undefined,
+    class: className = "",
+    ...rest
+  }: BufferListProps = $props();
+
+  let currentId = $state(untrack(() => activeId ?? items[0]?.id ?? ""));
+  const active = $derived(activeId ?? currentId);
+
+  function choose(item: BufferItem) {
+    currentId = item.id;
+    onSelect?.(item);
+  }
+</script>
+
+<div
+  class={["trs-buffer-list", className].filter(Boolean).join(" ")}
+  role="group"
+  aria-label={title}
+  {...rest}
+>
+  <div class="trs-buffer-list__header">
+    <span class="trs-buffer-list__title">
+      <Icon name="list-filter" aria-hidden="true" />
+      {title}
+    </span>
+    <span class="trs-buffer-list__count">{items.length}</span>
+  </div>
+  <div class="trs-buffer-list__items" role="listbox" aria-label={title}>
+    {#each items as item (item.id)}
+      <button
+        class={"trs-buffer-list__item" + (item.id === active ? " trs-buffer-list__item--active" : "")}
+        type="button"
+        role="option"
+        aria-selected={item.id === active ? "true" : "false"}
+        onclick={() => choose(item)}
+      >
+        <Icon name={item.icon ?? "file-text"} aria-hidden="true" />
+        <span class="trs-buffer-list__name">{item.name}</span>
+        {#if item.path}
+          <span class="trs-buffer-list__path">{item.path}</span>
+        {/if}
+        <span class="trs-buffer-list__meta">
+          {#if item.dirty}<span class="trs-buffer-list__dirty" title="Modified"></span>{/if}
+          {#if item.shortcut}<span class="trs-keycap">{item.shortcut}</span>{/if}
+        </span>
+      </button>
+    {/each}
+  </div>
+</div>
+{{end}}
+
+{{define "svelte_file_tree"}}<script lang="ts">
+  import { untrack } from "svelte";
+  import Icon from "./Icon.svelte";
+  import type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./types";
+
+  let {
+    entries,
+    title = "Project",
+    activeId = undefined,
+    footer = undefined,
+    onCreate = undefined,
+    onRefresh = undefined,
+    onSelect = undefined,
+    onToggle = undefined,
+    class: className = "",
+    ...rest
+  }: FileTreeProps = $props();
+
+  const glyphs: Record<FileTreeStatus, string> = {
+    modified: "M",
+    added: "A",
+    deleted: "D",
+    untracked: "?",
+  };
+
+  function collectExpanded(list: FileTreeEntry[]): string[] {
+    const ids: string[] = [];
+    const visit = (items: FileTreeEntry[]) => {
+      for (const entry of items) {
+        if (entry.kind !== "directory") continue;
+        if (entry.expanded !== false) ids.push(entry.id);
+        if (entry.children) visit(entry.children);
+      }
+    };
+    visit(list);
+    return ids;
+  }
+
+  let expanded = $state<string[]>(untrack(() => collectExpanded(entries)));
+
+  function isOpen(entry: FileTreeEntry): boolean {
+    return entry.kind === "directory" && expanded.includes(entry.id);
+  }
+
+  function toggle(entry: FileTreeEntry) {
+    if (entry.kind !== "directory") return;
+    const open = expanded.includes(entry.id);
+    expanded = open ? expanded.filter((id) => id !== entry.id) : [...expanded, entry.id];
+    onToggle?.(entry, !open);
+  }
+
+  function activate(entry: FileTreeEntry) {
+    if (entry.kind === "directory") toggle(entry);
+    onSelect?.(entry);
+  }
+
+  function handleKeyDown(event: KeyboardEvent, entry: FileTreeEntry) {
+    if (entry.kind !== "directory") return;
+    const open = isOpen(entry);
+    if ((event.key === "ArrowRight" && !open) || (event.key === "ArrowLeft" && open)) {
+      event.preventDefault();
+      toggle(entry);
+    }
+  }
+
+  function rowClass(entry: FileTreeEntry, depth: number): string {
+    return [
+      "trs-tree-row",
+      "trs-file-tree__row",
+      depth === 0 ? "trs-file-tree__row--root" : "",
+      entry.id === activeId ? "trs-tree-row--active" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  function guideIndices(depth: number): number[] {
+    return Array.from({ length: depth }, (_, index) => index);
+  }
+</script>
+
+{#snippet branch(list: FileTreeEntry[], depth: number)}
+  {#each list as entry (entry.id)}
+    <button
+      class={rowClass(entry, depth)}
+      type="button"
+      role="treeitem"
+      aria-level={depth + 1}
+      aria-expanded={entry.kind === "directory" ? isOpen(entry) : undefined}
+      aria-selected={entry.id === activeId}
+      onclick={() => activate(entry)}
+      onkeydown={(event) => handleKeyDown(event, entry)}
+    >
+      {#if depth > 0}
+        <span class="trs-file-tree__guides" aria-hidden="true">
+          {#each guideIndices(depth) as guide (guide)}
+            <span class="trs-file-tree__guide"></span>
+          {/each}
+        </span>
+      {/if}
+      {#if entry.kind === "directory"}
+        <span
+          class={"trs-file-tree__chevron" + (isOpen(entry) ? " trs-file-tree__chevron--open" : "")}
+          aria-hidden="true"
+        >
+          <Icon name="chevron-right" aria-hidden="true" />
+        </span>
+      {:else}
+        <span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span>
+      {/if}
+      <Icon
+        name={entry.kind === "directory" ? (isOpen(entry) ? "folder-open" : "folder") : (entry.icon ?? "file-text")}
+        class={"trs-tree-row__icon " + (entry.kind === "directory" ? "trs-tree-row__icon--folder" : "trs-tree-row__icon--file")}
+        aria-hidden="true"
+      />
+      <span class="trs-tree-row__label">{entry.name}</span>
+      {#if entry.status}
+        <span class={"trs-tree-row__count trs-tree-row__count--" + entry.status} title={entry.status}>
+          {glyphs[entry.status]}
+        </span>
+      {/if}
+      {#if entry.count !== undefined}
+        <span class="trs-tree-row__count">{entry.count}</span>
+      {/if}
+    </button>
+    {#if entry.kind === "directory" && isOpen(entry) && entry.children?.length}
+      {@render branch(entry.children, depth + 1)}
+    {/if}
+  {/each}
+{/snippet}
+
+<div
+  class={["trs-file-tree", className].filter(Boolean).join(" ")}
+  role="tree"
+  aria-label={title}
+  {...rest}
+>
+  <div class="trs-file-tree__header">
+    <span class="trs-file-tree__title">
+      <Icon name="folder-open" aria-hidden="true" />
+      {title}
+    </span>
+    {#if onCreate || onRefresh}
+      <span class="trs-file-tree__actions">
+        {#if onCreate}
+          <button class="trs-file-tree__action" type="button" aria-label="New file" onclick={onCreate}>
+            <Icon name="plus" aria-hidden="true" />
+          </button>
+        {/if}
+        {#if onRefresh}
+          <button class="trs-file-tree__action" type="button" aria-label="Refresh files" onclick={onRefresh}>
+            <Icon name="refresh-cw" aria-hidden="true" />
+          </button>
+        {/if}
+      </span>
+    {/if}
+  </div>
+  <div class="trs-file-tree__body" role="group">
+    {#if entries.length === 0}
+      <div class="trs-file-tree__empty">No files in this workspace.</div>
+    {:else}
+      {@render branch(entries, 0)}
+    {/if}
+  </div>
+  {#if footer}
+    <div class="trs-file-tree__footer">{footer}</div>
+  {/if}
+</div>
+{{end}}
+
+{{define "svelte_types"}}import type { Snippet } from "svelte";
+import type { HTMLAttributes, HTMLButtonAttributes, HTMLInputAttributes } from "svelte/elements";
+import type { IconName } from "./icons";
+import type { SpacingToken } from "./theme";
+
+export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
+export type InputSize = "sm" | "md" | "lg";
+export type CardVariant = "flat" | "elevated";
+export type CardPadding = "sm" | "md" | "lg";
+export type BadgeVariant = "neutral" | "primary" | "accent" | "success" | "warning" | "danger";
+export type BadgeSize = "sm" | "md";
+export type FlexAlign = "start" | "center" | "end" | "stretch";
+export type FlexJustify = "start" | "center" | "end" | "between";
+
+export interface ButtonProps extends Omit<HTMLButtonAttributes, "type" | "children"> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  type?: "button" | "submit" | "reset";
+  class?: string;
+  children?: Snippet;
+}
+
+export interface InputProps extends Omit<HTMLInputAttributes, "size"> {
+  size?: InputSize;
+  invalid?: boolean;
+  class?: string;
+  containerClass?: string;
+}
+
+export interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  variant?: CardVariant;
+  padding?: CardPadding;
+  class?: string;
+  children?: Snippet;
+}
+
+export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, "children"> {
+  variant?: BadgeVariant;
+  size?: BadgeSize;
+  class?: string;
+  children?: Snippet;
+}
+
+export interface FlexProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "style" | "children"> {
+  direction?: "row" | "column";
+  gap?: SpacingToken;
+  align?: FlexAlign;
+  justify?: FlexJustify;
+  wrap?: boolean;
+  grow?: boolean;
+  class?: string;
+  style?: string;
+  children?: Snippet;
+}
+
+export interface RowProps extends Omit<FlexProps, "direction" | "wrap"> {
+  wrap?: boolean;
+}
+
+export interface ColumnProps extends Omit<FlexProps, "direction" | "wrap"> {
+  wrap?: boolean;
+}
+
+export interface FuzzyFinderItem {
+  id: string;
+  name: string;
+  path?: string;
+  group?: string;
+  icon?: IconName;
+  shortcut?: string;
+  keywords?: string;
+}
+
+export interface FuzzyFinderProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children"> {
+  items: FuzzyFinderItem[];
+  placeholder?: string;
+  emptyLabel?: string;
+  initialQuery?: string;
+  onSelect?: (item: FuzzyFinderItem) => void;
+  class?: string;
+}
+
+export interface BufferItem {
+  id: string;
+  name: string;
+  path?: string;
+  icon?: IconName;
+  dirty?: boolean;
+  shortcut?: string;
+}
+
+export interface BufferListProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children"> {
+  items: BufferItem[];
+  activeId?: string;
+  title?: string;
+  onSelect?: (item: BufferItem) => void;
+  class?: string;
+}
+
+export type FileTreeStatus = "modified" | "added" | "deleted" | "untracked";
+
+export interface FileTreeEntry {
+  id: string;
+  name: string;
+  kind: "file" | "directory";
+  icon?: IconName;
+  status?: FileTreeStatus;
+  count?: number | string;
+  expanded?: boolean;
+  children?: FileTreeEntry[];
+}
+
+export interface FileTreeProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children" | "title"> {
+  entries: FileTreeEntry[];
+  title?: string;
+  activeId?: string;
+  footer?: string;
+  onCreate?: () => void;
+  onRefresh?: () => void;
+  onSelect?: (entry: FileTreeEntry) => void;
+  onToggle?: (entry: FileTreeEntry, expanded: boolean) => void;
+  class?: string;
+}
+{{end}}
+
+{{define "svelte_index"}}import "./styles.css";
+
+export { default as Button } from "./Button.svelte";
+export { default as Input } from "./Input.svelte";
+export { default as Card } from "./Card.svelte";
+export { default as Badge } from "./Badge.svelte";
+export { default as Flex } from "./Flex.svelte";
+export { default as Row } from "./Row.svelte";
+export { default as Column } from "./Column.svelte";
+export { default as Icon } from "./Icon.svelte";
+export { default as FuzzyFinder } from "./FuzzyFinder.svelte";
+export { default as BufferList } from "./BufferList.svelte";
+export { default as FileTree } from "./FileTree.svelte";
+export { icons, iconNames } from "./icons";
+export type { IconName } from "./icons";
+export { theme } from "./theme";
+
+export type { Theme, ColorMode, SpacingToken, RadiusToken, TextStyleToken } from "./theme";
+export type {
+  ButtonVariant,
+  ButtonSize,
+  ButtonProps,
+  InputSize,
+  InputProps,
+  CardVariant,
+  CardPadding,
+  CardProps,
+  BadgeVariant,
+  BadgeSize,
+  BadgeProps,
+  FlexAlign,
+  FlexJustify,
+  FlexProps,
+  RowProps,
+  ColumnProps,
+  FuzzyFinderItem,
+  FuzzyFinderProps,
+  BufferItem,
+  BufferListProps,
+  FileTreeStatus,
+  FileTreeEntry,
+  FileTreeProps,
+} from "./types";
+{{end}}

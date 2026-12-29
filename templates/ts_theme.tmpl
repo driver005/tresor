@@ -1,0 +1,72 @@
+{{define "web_theme"}}// Generated theme data. CSS custom properties in styles.css are the styling source for web components.
+
+export const theme = {
+  name: {{.name}},
+  colors: {
+{{range .colors}}    {{.name}}: {{.value}},
+{{end}}  },
+  semanticColors: {
+{{range .variants}}    {{.name}}: {
+{{range .colors}}      {{.name}}: {{.value}},
+{{end}}    },
+{{end}}  },
+  spacing: {
+{{range .spacing}}    {{.name}}: {{.value}},
+{{end}}  },
+  radii: {
+{{range .radii}}    {{.name}}: {{.value}},
+{{end}}  },
+  borderWidths: {
+{{range .borderWidths}}    {{.name}}: {{.value}},
+{{end}}  },
+  typography: {
+    families: {
+{{range .families}}      {{.name}}: {{.value}},
+{{end}}    },
+    sizes: {
+{{range .sizes}}      {{.name}}: {{.value}},
+{{end}}    },
+    weights: {
+{{range .weights}}      {{.name}}: {{.value}},
+{{end}}    },
+    lineHeights: {
+{{range .lineHeights}}      {{.name}}: {{.value}},
+{{end}}    },
+    letterSpacings: {
+{{range .letterSpacings}}      {{.name}}: {{.value}},
+{{end}}    },
+  },
+  textStyles: {
+{{range .textStyles}}    {{.name}}: {
+      family: {{.family}},
+      size: {{.size}},
+      weight: {{.weight}},
+      lineHeight: {{.lineHeight}},
+      letterSpacing: {{.letterSpacing}},
+    },
+{{end}}  },
+  shadows: {
+{{range .shadows}}    {{.name}}: { x: {{.x}}, y: {{.y}}, blur: {{.blur}}, spread: {{.spread}}, color: {{.color}} },
+{{end}}  },
+  motion: {
+    durations: {
+{{range .durations}}      {{.name}}: {{.value}},
+{{end}}    },
+    easings: {
+{{range .easings}}      {{.name}}: {{.value}},
+{{end}}    },
+  },
+  zIndex: {
+{{range .zIndex}}    {{.name}}: {{.value}},
+{{end}}  },
+  breakpoints: {
+{{range .breakpoints}}    {{.name}}: {{.value}},
+{{end}}  },
+} as const;
+
+export type Theme = typeof theme;
+export type ColorMode = keyof typeof theme.semanticColors;
+export type SpacingToken = keyof typeof theme.spacing;
+export type RadiusToken = keyof typeof theme.radii;
+export type TextStyleToken = keyof typeof theme.textStyles;
+{{end}}

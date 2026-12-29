@@ -1,0 +1,87 @@
+{{define "icons_ts"}}export const iconNames = [
+{{range .names}}  "{{.}}",
+{{end}}] as const;
+
+export type IconName = (typeof iconNames)[number];
+
+export const icons: Record<IconName, string> = {
+{{range .icons}}  "{{.name}}": {{printf "%q" .inner}},
+{{end}}};
+{{end}}
+{{define "react_icon"}}import type { SVGProps } from "react";
+import { icons } from "./icons";
+import type { IconName } from "./icons";
+
+export interface IconProps extends Omit<SVGProps<SVGSVGElement>, "name"> {
+  name: IconName;
+  size?: number | string;
+  strokeWidth?: number;
+  label?: string;
+}
+
+export function Icon({ name, size = 16, strokeWidth = 2, label, ...rest }: IconProps) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+      dangerouslySetInnerHTML={{"{{"}} __html: icons[name] {{"}}"}}
+      {...rest}
+    />
+  );
+}
+{{end}}
+{{define "svelte_icon"}}<script lang="ts">
+  import type { HTMLAttributes } from "svelte/elements";
+  import { icons } from "./icons";
+  import type { IconName } from "./icons";
+
+  interface Props extends Omit<HTMLAttributes<SVGSVGElement>, "name"> {
+    name: IconName;
+    size?: number | string;
+    strokeWidth?: number;
+    label?: string;
+  }
+
+  let { name, size = 16, strokeWidth = 2, label, ...rest }: Props = $props();
+</script>
+
+<svg
+  xmlns="http://www.w3.org/2000/svg"
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width={strokeWidth}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={label ? "img" : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : true}
+  {...rest}
+>
+  {@html icons[name]}
+</svg>
+{{end}}
+{{define "gpui_icons"}}pub const ICON_NAMES: &[&str] = &[
+{{range .names}}    "{{.}}",
+{{end}}];
+
+pub const ICONS: &[(&str, &str)] = &[
+{{range .icons}}    ("{{.name}}", {{printf "%q" .inner}}),
+{{end}}];
+
+pub fn icon_svg(name: &str) -> Option<&'static str> {
+    ICONS.iter().find(|(key, _)| *key == name).map(|(_, svg)| *svg)
+}
+{{end}}

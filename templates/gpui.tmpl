@@ -1,0 +1,820 @@
+{{define "gpui_mod"}}pub mod theme;
+pub mod components;
+pub mod icons;
+
+pub use theme::*;
+pub use components::*;
+{{end}}
+
+{{define "gpui_components"}}use gpui::prelude::*;
+use gpui::*;
+
+use super::theme::{Theme, ThemeTextStyle};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonVariant {
+    Primary,
+    Secondary,
+    Outline,
+    Ghost,
+    Danger,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ButtonSize {
+    Sm,
+    Md,
+    Lg,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BadgeVariant {
+    Neutral,
+    Primary,
+    Accent,
+    Success,
+    Warning,
+    Danger,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BadgeSize {
+    Sm,
+    Md,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardVariant {
+    Flat,
+    Elevated,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CardPadding {
+    Sm,
+    Md,
+    Lg,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InputSize {
+    Sm,
+    Md,
+    Lg,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct InputVisualState {
+    pub focused: bool,
+    pub invalid: bool,
+    pub disabled: bool,
+}
+
+impl InputVisualState {
+    pub const DEFAULT: Self = Self { focused: false, invalid: false, disabled: false };
+
+    pub const fn focused() -> Self {
+        Self { focused: true, invalid: false, disabled: false }
+    }
+
+    pub const fn invalid() -> Self {
+        Self { focused: false, invalid: true, disabled: false }
+    }
+
+    pub const fn disabled() -> Self {
+        Self { focused: false, invalid: false, disabled: true }
+    }
+
+    pub const fn new(focused: bool, invalid: bool, disabled: bool) -> Self {
+        Self { focused, invalid, disabled }
+    }
+}
+
+/// Full-fill flex root shared by every generated component.
+fn fill() -> Div {
+    div()
+        .size_full()
+        .max_w_full()
+        .max_h_full()
+        .flex()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+}
+
+fn button_palette(theme: &Theme, variant: ButtonVariant) -> (Rgba, Rgba, Rgba, Rgba) {
+    let c = &theme.colors;
+    match variant {
+        ButtonVariant::Primary => (c.primary, c.primary_hover, c.primary_foreground, rgba(0x00000000)),
+        ButtonVariant::Secondary => (c.secondary, c.secondary_hover, c.secondary_foreground, rgba(0x00000000)),
+        ButtonVariant::Outline => (c.surface, c.muted, c.text, c.border),
+        ButtonVariant::Ghost => (rgba(0x00000000), c.muted, c.text, rgba(0x00000000)),
+        ButtonVariant::Danger => (c.danger, c.danger_hover, c.danger_foreground, rgba(0x00000000)),
+    }
+}
+
+fn button_metrics(theme: &Theme, size: ButtonSize) -> (Pixels, Pixels, Pixels, ThemeTextStyle) {
+    match size {
+        ButtonSize::Sm => (theme.spacing.sm, theme.spacing.xs, theme.spacing.xs, theme.text_styles.label_sm),
+        ButtonSize::Md => (theme.spacing.md, theme.spacing.sm, theme.spacing.xs, theme.text_styles.label),
+        ButtonSize::Lg => (theme.spacing.lg, theme.spacing.md, theme.spacing.sm, theme.text_styles.label_lg),
+    }
+}
+
+/// Styled button builder. The caller attaches on_click, focus handling and accessibility.
+pub fn button(
+    theme: &Theme,
+    id: impl Into<ElementId>,
+    label: impl Into<SharedString>,
+    variant: ButtonVariant,
+    size: ButtonSize,
+    disabled: bool,
+) -> Stateful<Div> {
+    let (bg, hover, fg, border) = button_palette(theme, variant);
+    let (padding_x, padding_y, gap, text) = button_metrics(theme, size);
+    let (final_bg, final_fg, final_border) = if disabled {
+        (theme.colors.disabled, theme.colors.disabled_foreground, rgba(0x00000000))
+    } else {
+        (bg, fg, border)
+    };
+
+    let element = fill()
+        .id(id)
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap(gap)
+        .px(padding_x)
+        .py(padding_y)
+        .rounded(theme.radii.full)
+        .bg(final_bg)
+        .text_color(final_fg)
+        .border(theme.border_widths.thin)
+        .border_color(final_border)
+        .font_family(text.font_family)
+        .text_size(text.font_size)
+        .font_weight(text.font_weight)
+        .line_height(text.line_height)
+        .child(label.into());
+
+    if disabled {
+        element
+    } else {
+        element
+            .cursor_pointer()
+            .hover(move |style| style.bg(hover))
+            .active(move |style| style.bg(hover))
+    }
+}
+
+fn badge_palette(theme: &Theme, variant: BadgeVariant) -> (Rgba, Rgba) {
+    let c = &theme.colors;
+    match variant {
+        BadgeVariant::Neutral => (c.muted, c.text),
+        BadgeVariant::Primary => (c.primary, c.primary_foreground),
+        BadgeVariant::Accent => (c.accent, c.accent_foreground),
+        BadgeVariant::Success => (c.success, c.success_foreground),
+        BadgeVariant::Warning => (c.warning, c.warning_foreground),
+        BadgeVariant::Danger => (c.danger, c.danger_foreground),
+    }
+}
+
+/// Full-fill badge builder.
+pub fn badge(
+    theme: &Theme,
+    label: impl Into<SharedString>,
+    variant: BadgeVariant,
+    size: BadgeSize,
+) -> Div {
+    let (bg, fg) = badge_palette(theme, variant);
+    let (padding_x, padding_y, text) = match size {
+        BadgeSize::Sm => (theme.spacing.sm, theme.spacing.xs, theme.text_styles.label_sm),
+        BadgeSize::Md => (theme.spacing.md, theme.spacing.xs, theme.text_styles.label),
+    };
+
+    fill()
+        .flex_row()
+        .items_center()
+        .justify_center()
+        .gap(theme.spacing.xs)
+        .px(padding_x)
+        .py(padding_y)
+        .rounded(theme.radii.full)
+        .bg(bg)
+        .text_color(fg)
+        .font_family(text.font_family)
+        .text_size(text.font_size)
+        .font_weight(text.font_weight)
+        .line_height(text.line_height)
+        .child(label.into())
+}
+
+/// Full-fill card container. Add children with child().
+pub fn card(theme: &Theme, variant: CardVariant, padding: CardPadding) -> Div {
+    let (inset, gap) = match padding {
+        CardPadding::Sm => (theme.spacing.md, theme.spacing.sm),
+        CardPadding::Md => (theme.spacing.lg, theme.spacing.md),
+        CardPadding::Lg => (theme.spacing.xl, theme.spacing.lg),
+    };
+    let elevated = variant == CardVariant::Elevated;
+    let background = if elevated { theme.colors.surface_raised } else { theme.colors.surface };
+
+    let element = fill()
+        .flex_col()
+        .gap(gap)
+        .p(inset)
+        .rounded(theme.radii.lg)
+        .bg(background)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border);
+
+    if elevated {
+        let shadow = theme.shadows.md;
+        element.shadow(vec![
+            BoxShadow::new(shadow.x, shadow.y, shadow.color.into())
+                .blur_radius(shadow.blur)
+                .spread_radius(shadow.spread),
+        ])
+    } else {
+        element
+    }
+}
+
+/// Text style for a GPUI text input/editor placed inside input().
+pub fn input_text_style(theme: &Theme, size: InputSize) -> ThemeTextStyle {
+    match size {
+        InputSize::Sm => theme.text_styles.body_sm,
+        InputSize::Md => theme.text_styles.body,
+        InputSize::Lg => theme.text_styles.body,
+    }
+}
+
+/// Placeholder color for a GPUI text input/editor placed inside input().
+pub fn input_placeholder_color(theme: &Theme, state: InputVisualState) -> Rgba {
+    if state.disabled {
+        theme.colors.disabled_foreground
+    } else {
+        theme.colors.placeholder
+    }
+}
+
+/// Full-fill input frame. GPUI 0.3 has no core text input widget, so the host
+/// editor owns editing, focus and IME; this builder supplies the visual shell.
+pub fn input(theme: &Theme, size: InputSize, state: InputVisualState) -> Div {
+    let (padding_x, padding_y) = match size {
+        InputSize::Sm => (theme.spacing.sm, theme.spacing.xs),
+        InputSize::Md => (theme.spacing.md, theme.spacing.sm),
+        InputSize::Lg => (theme.spacing.lg, theme.spacing.md),
+    };
+    let (background, border) = if state.disabled {
+        (theme.colors.disabled, theme.colors.border)
+    } else if state.invalid {
+        (theme.colors.input_background, theme.colors.danger)
+    } else if state.focused {
+        (theme.colors.input_background, theme.colors.focus_ring)
+    } else {
+        (theme.colors.input_background, theme.colors.border)
+    };
+    let border_width = if state.focused && !state.disabled {
+        theme.border_widths.thick
+    } else {
+        theme.border_widths.thin
+    };
+
+    fill()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.xs)
+        .px(padding_x)
+        .py(padding_y)
+        .rounded(theme.radii.lg)
+        .bg(background)
+        .border(border_width)
+        .border_color(border)
+}
+
+/// Full-fill flex container. Chain flex_row(), flex_col(), gap(), alignment and children.
+pub fn flex() -> Div {
+    fill().flex_row()
+}
+
+/// Full-fill wrapping row.
+pub fn row(gap: Pixels) -> Div {
+    fill().flex_row().flex_wrap().gap(gap)
+}
+
+/// Full-fill column.
+pub fn column(gap: Pixels) -> Div {
+    fill().flex_col().gap(gap)
+}
+
+#[derive(Clone, Debug)]
+pub struct FuzzyFinderItem {
+    pub name: SharedString,
+    pub path: SharedString,
+    pub shortcut: Option<SharedString>,
+    pub group: Option<SharedString>,
+}
+
+impl FuzzyFinderItem {
+    pub fn new(name: impl Into<SharedString>, path: impl Into<SharedString>) -> Self {
+        Self { name: name.into(), path: path.into(), shortcut: None, group: None }
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+
+    pub fn group(mut self, group: impl Into<SharedString>) -> Self {
+        self.group = Some(group.into());
+        self
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct BufferItem {
+    pub name: SharedString,
+    pub path: SharedString,
+    pub dirty: bool,
+    pub shortcut: Option<SharedString>,
+}
+
+impl BufferItem {
+    pub fn new(name: impl Into<SharedString>, path: impl Into<SharedString>) -> Self {
+        Self { name: name.into(), path: path.into(), dirty: false, shortcut: None }
+    }
+
+    pub fn dirty(mut self) -> Self {
+        self.dirty = true;
+        self
+    }
+
+    pub fn shortcut(mut self, shortcut: impl Into<SharedString>) -> Self {
+        self.shortcut = Some(shortcut.into());
+        self
+    }
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FileTreeStatus {
+    Modified,
+    Added,
+    Deleted,
+    Untracked,
+}
+
+impl FileTreeStatus {
+    pub fn glyph(self) -> &'static str {
+        match self {
+            FileTreeStatus::Modified => "M",
+            FileTreeStatus::Added => "A",
+            FileTreeStatus::Deleted => "D",
+            FileTreeStatus::Untracked => "?",
+        }
+    }
+
+    pub fn color(self, theme: &Theme) -> Rgba {
+        match self {
+            FileTreeStatus::Modified => theme.colors.syntax_type,
+            FileTreeStatus::Added => theme.colors.success,
+            FileTreeStatus::Deleted => theme.colors.danger,
+            FileTreeStatus::Untracked => theme.colors.text_muted,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct FileTreeEntry {
+    pub name: SharedString,
+    pub directory: bool,
+    pub expanded: bool,
+    pub depth: usize,
+    pub status: Option<FileTreeStatus>,
+    pub count: Option<SharedString>,
+}
+
+impl FileTreeEntry {
+    pub fn directory(name: impl Into<SharedString>, expanded: bool) -> Self {
+        Self { name: name.into(), directory: true, expanded, depth: 0, status: None, count: None }
+    }
+
+    pub fn file(name: impl Into<SharedString>) -> Self {
+        Self { name: name.into(), directory: false, expanded: false, depth: 0, status: None, count: None }
+    }
+
+    pub fn depth(mut self, depth: usize) -> Self {
+        self.depth = depth;
+        self
+    }
+
+    pub fn status(mut self, status: FileTreeStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+
+    pub fn count(mut self, count: impl Into<SharedString>) -> Self {
+        self.count = Some(count.into());
+        self
+    }
+}
+
+/// A single fuzzy finder result row. The host owns query editing and filtering;
+/// pass the filtered items to fuzzy_finder() and mark active_index.
+pub fn fuzzy_result_row(theme: &Theme, item: &FuzzyFinderItem, active: bool) -> Div {
+    let text = theme.text_styles.label;
+    let mut row = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.sm)
+        .py(theme.spacing.xs)
+        .rounded(theme.radii.sm)
+        .border(theme.border_widths.thin)
+        .border_color(if active { theme.colors.primary } else { rgba(0x00000000) })
+        .bg(if active { theme.colors.muted } else { rgba(0x00000000) })
+        .text_color(theme.colors.text)
+        .font_family(text.font_family)
+        .text_size(text.font_size)
+        .line_height(text.line_height)
+        .child(item.name.clone());
+
+    if !item.path.is_empty() {
+        let detail = theme.text_styles.label_sm;
+        row = row.child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_color(theme.colors.text_muted)
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .child(item.path.clone()),
+        );
+    } else {
+        row = row.child(div().flex_1());
+    }
+
+    if let Some(shortcut) = &item.shortcut {
+        row = row.child(
+            div()
+                .flex_none()
+                .px(theme.spacing.sm)
+                .py(px(1.0))
+                .rounded(theme.radii.sm)
+                .border(theme.border_widths.thin)
+                .border_color(theme.colors.border)
+                .bg(theme.colors.surface)
+                .text_color(theme.colors.text_muted)
+                .font_family(theme.text_styles.label_sm.font_family)
+                .text_size(theme.text_styles.label_sm.font_size)
+                .child(shortcut.clone()),
+        );
+    }
+
+    row
+}
+
+/// Full-fill fuzzy finder shell with search line, result rows and footer.
+pub fn fuzzy_finder(
+    theme: &Theme,
+    query: impl Into<SharedString>,
+    items: &[FuzzyFinderItem],
+    active_index: Option<usize>,
+) -> Div {
+    let query: SharedString = query.into();
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label_sm;
+    let mut results = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .gap(px(2.0))
+        .p(theme.spacing.xs);
+
+    if items.is_empty() {
+        results = results.child(
+            div()
+                .px(theme.spacing.sm)
+                .py(theme.spacing.xs)
+                .text_color(theme.colors.text_muted)
+                .font_family(code.font_family)
+                .text_size(code.font_size)
+                .child("No matches"),
+        );
+    } else {
+        for (index, item) in items.iter().enumerate() {
+            results = results.child(fuzzy_result_row(theme, item, active_index == Some(index)));
+        }
+    }
+
+    let search = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.md)
+        .py(theme.spacing.sm)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .text_color(if query.is_empty() { theme.colors.placeholder } else { theme.colors.text })
+        .font_family(code.font_family)
+        .text_size(code.font_size)
+        .line_height(code.line_height)
+        .child(if query.is_empty() {
+            SharedString::from("Search files, commands, and buffers…")
+        } else {
+            query
+        });
+
+    let footer = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.md)
+        .px(theme.spacing.md)
+        .py(theme.spacing.xs)
+        .border_t(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .text_color(theme.colors.text_muted)
+        .font_family(label.font_family)
+        .text_size(label.font_size)
+        .child("↑↓ navigate")
+        .child("↵ open")
+        .child(SharedString::from(format!("{} results", items.len())));
+
+    let shadow = theme.shadows.md;
+    fill()
+        .flex_col()
+        .overflow_hidden()
+        .bg(theme.colors.surface_raised)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .shadow(vec![
+            BoxShadow::new(shadow.x, shadow.y, shadow.color.into())
+                .blur_radius(shadow.blur)
+                .spread_radius(shadow.spread),
+        ])
+        .child(search)
+        .child(results)
+        .child(footer)
+}
+
+/// A single buffer list row.
+pub fn buffer_row(theme: &Theme, item: &BufferItem, active: bool) -> Div {
+    let text = theme.text_styles.label;
+    let detail = theme.text_styles.label_sm;
+    let mut row = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.sm)
+        .py(theme.spacing.xs)
+        .rounded(theme.radii.sm)
+        .border(theme.border_widths.thin)
+        .border_color(if active { theme.colors.primary } else { rgba(0x00000000) })
+        .bg(if active { theme.colors.muted } else { rgba(0x00000000) })
+        .text_color(if active { theme.colors.text } else { theme.colors.text_muted })
+        .font_family(text.font_family)
+        .text_size(text.font_size)
+        .line_height(text.line_height)
+        .child(item.name.clone());
+
+    if !item.path.is_empty() {
+        row = row.child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_color(theme.colors.text_muted)
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .child(item.path.clone()),
+        );
+    } else {
+        row = row.child(div().flex_1());
+    }
+
+    if item.dirty {
+        row = row.child(div().size(px(6.0)).rounded(theme.radii.full).bg(theme.colors.syntax_number));
+    }
+
+    if let Some(shortcut) = &item.shortcut {
+        row = row.child(
+            div()
+                .flex_none()
+                .px(theme.spacing.sm)
+                .py(px(1.0))
+                .rounded(theme.radii.sm)
+                .border(theme.border_widths.thin)
+                .border_color(theme.colors.border)
+                .bg(theme.colors.surface)
+                .text_color(theme.colors.text_muted)
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .child(shortcut.clone()),
+        );
+    }
+
+    row
+}
+
+/// Full-fill buffer list with header, count and rows.
+pub fn buffer_list(theme: &Theme, title: impl Into<SharedString>, items: &[BufferItem], active_index: Option<usize>) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label_sm;
+    let header = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.md)
+        .py(theme.spacing.sm)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .text_color(theme.colors.text_muted)
+        .font_family(code.font_family)
+        .text_size(code.font_size)
+        .child(title.into())
+        .child(
+            div()
+                .px(theme.spacing.sm)
+                .py(px(1.0))
+                .rounded(theme.radii.full)
+                .bg(theme.colors.primary)
+                .text_color(theme.colors.primary_foreground)
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .child(SharedString::from(items.len().to_string())),
+        );
+
+    let mut list = div().flex().flex_col().flex_1().min_h(px(0.0)).gap(px(2.0)).p(theme.spacing.xs);
+    for (index, item) in items.iter().enumerate() {
+        list = list.child(buffer_row(theme, item, active_index == Some(index)));
+    }
+
+    fill()
+        .flex_col()
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(header)
+        .child(list)
+}
+
+
+/// One treemacs-style file tree row. Use depth() to indent nested entries and
+/// render guide lines between the row edge and the chevron.
+pub fn file_tree_row(theme: &Theme, entry: &FileTreeEntry, active: bool) -> Div {
+    let text = theme.text_styles.label;
+    let detail = theme.text_styles.label_sm;
+    let mut guides = div().flex().flex_row().flex_none().self_stretch();
+    for _ in 0..entry.depth {
+        guides = guides.child(
+            div()
+                .flex_none()
+                .w(theme.spacing.xl)
+                .self_stretch()
+                .border_l(theme.border_widths.thin)
+                .border_color(theme.colors.border),
+        );
+    }
+
+    let chevron = if entry.directory {
+        if entry.expanded { "▾" } else { "▸" }
+    } else {
+        " "
+    };
+    let mut row = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.sm)
+        .py(theme.spacing.xs)
+        .rounded(theme.radii.sm)
+        .border(theme.border_widths.thin)
+        .border_color(if active { theme.colors.primary } else { rgba(0x00000000) })
+        .bg(if active { theme.colors.muted } else { rgba(0x00000000) })
+        .text_color(if active || entry.depth == 0 { theme.colors.text } else { theme.colors.text_muted })
+        .font_family(text.font_family)
+        .text_size(text.font_size)
+        .line_height(text.line_height);
+
+    if entry.depth > 0 {
+        row = row.child(guides);
+    }
+
+    row = row.child(
+        div()
+            .flex_none()
+            .w(theme.spacing.lg)
+            .text_color(if entry.directory { theme.colors.primary } else { theme.colors.text_muted })
+            .font_family(detail.font_family)
+            .text_size(detail.font_size)
+            .child(SharedString::from(chevron)),
+    );
+    row = row.child(div().flex_1().min_w(px(0.0)).truncate().child(entry.name.clone()));
+
+    if let Some(status) = entry.status {
+        row = row.child(
+            div()
+                .flex_none()
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .text_color(status.color(theme))
+                .child(SharedString::from(status.glyph())),
+        );
+    }
+
+    if let Some(count) = &entry.count {
+        row = row.child(
+            div()
+                .flex_none()
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .text_color(theme.colors.text_muted)
+                .child(count.clone()),
+        );
+    }
+
+    row
+}
+
+/// Full-fill Treemacs-style side file tree with header, count and footer rows.
+/// Pass a flattened depth-first list with FileTreeEntry::depth() values.
+pub fn file_tree(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    entries: &[FileTreeEntry],
+    active_index: Option<usize>,
+) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label_sm;
+    let header = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.md)
+        .py(theme.spacing.sm)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .text_color(theme.colors.text_muted)
+        .font_family(code.font_family)
+        .text_size(code.font_size)
+        .child(title.into())
+        .child(
+            div()
+                .px(theme.spacing.sm)
+                .py(px(1.0))
+                .rounded(theme.radii.full)
+                .bg(theme.colors.muted)
+                .text_color(theme.colors.text)
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .child(SharedString::from(entries.len().to_string())),
+        );
+
+    let mut list = div().flex().flex_col().flex_1().min_h(px(0.0)).gap(px(1.0)).p(theme.spacing.xs);
+    if entries.is_empty() {
+        list = list.child(
+            div()
+                .px(theme.spacing.sm)
+                .py(theme.spacing.xs)
+                .text_color(theme.colors.text_muted)
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .child("No files in this workspace."),
+        );
+    } else {
+        for (index, entry) in entries.iter().enumerate() {
+            list = list.child(file_tree_row(theme, entry, active_index == Some(index)));
+        }
+    }
+
+    fill()
+        .flex_col()
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(header)
+        .child(list)
+}
+
+{{end}}
