@@ -1352,4 +1352,672 @@ pub fn diagnostics(
         .child(list)
 }
 
+#[derive(Clone, Debug)]
+pub struct ChartPoint {
+    pub label: SharedString,
+    pub value: f32,
+}
+
+impl ChartPoint {
+    pub fn new(label: impl Into<SharedString>, value: f32) -> Self {
+        Self { label: label.into(), value: value.max(0.0) }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ChartSegment {
+    pub label: SharedString,
+    pub value: f32,
+    pub tone: ChartTone,
+}
+
+impl ChartSegment {
+    pub fn new(label: impl Into<SharedString>, value: f32) -> Self {
+        Self { label: label.into(), value: value.max(0.0), tone: ChartTone::Primary }
+    }
+
+    pub fn tone(mut self, tone: ChartTone) -> Self {
+        self.tone = tone;
+        self
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct HeatmapRow {
+    pub label: SharedString,
+    pub values: Vec<f32>,
+}
+
+impl HeatmapRow {
+    pub fn new(label: impl Into<SharedString>, values: Vec<f32>) -> Self {
+        Self { label: label.into(), values }
+    }
+}
+
+/// Full-fill line/area chart. GPUI uses a flex-only point/stem plot.
+pub fn line_chart(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    meta: Option<&str>,
+    value: Option<&str>,
+    points: &[ChartPoint],
+    area: bool,
+    tone: ChartTone,
+) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label;
+    let max = points.iter().fold(0.0_f32, |top, point| top.max(point.value));
+    let tint = tone.color(theme);
+    let summary = points.iter().map(|point| format!("{} {}", point.label, point.value)).collect::<Vec<_>>().join(", ");
+
+    let mut titles = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .gap(px(2.0))
+        .child(
+            div()
+                .truncate()
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title.into()),
+        );
+    if let Some(meta) = meta {
+        titles = titles.child(
+            div()
+                .truncate()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(meta.to_string())),
+        );
+    }
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .flex_none()
+        .child(titles);
+    if let Some(value) = value {
+        head = head.child(
+            div()
+                .flex_none()
+                .font_family(code.font_family)
+                .text_size(px(18.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(SharedString::from(value.to_string())),
+        );
+    }
+
+    let mut cols = div()
+        .flex()
+        .flex_row()
+        .items_stretch()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+        .gap(theme.spacing.xs)
+        .pt(theme.spacing.xs)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border);
+    for point in points {
+        let amount = ratio(point.value, max);
+        cols = cols.child(
+            div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .justify_end()
+                .flex_1()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .child(div().flex_grow((1.0 - amount).max(0.0)).flex_shrink(1.0))
+                .child(
+                    div()
+                        .flex_none()
+                        .size(px(8.0))
+                        .rounded(theme.radii.full)
+                        .border(theme.border_widths.thin)
+                        .border_color(tint)
+                        .bg(theme.colors.surface),
+                )
+                .child(
+                    div()
+                        .flex_grow(amount.max(0.03))
+                        .flex_shrink(1.0)
+                        .w(theme.border_widths.thick)
+                        .min_h(px(2.0))
+                        .rounded(theme.radii.full)
+                        .bg(tint.opacity(if area { 0.45 } else { 0.8 })),
+                ),
+        );
+    }
+
+    let mut labels = div().flex().flex_row().flex_none().gap(theme.spacing.xs);
+    for point in points {
+        labels = labels.child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_center()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(point.label.clone()),
+        );
+    }
+
+    let _ = summary;
+    fill()
+        .flex_col()
+        .gap(theme.spacing.sm)
+        .p(theme.spacing.lg)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(cols)
+        .child(labels)
+}
+
+/// Full-fill donut/proportion chart. GPUI renders a proportional stacked bar
+/// with legend and center value.
+pub fn donut_chart(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    meta: Option<&str>,
+    segments: &[ChartSegment],
+    center_value: Option<&str>,
+    center_label: Option<&str>,
+) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label;
+    let detail = theme.text_styles.label_sm;
+    let total: f32 = segments.iter().map(|segment| segment.value.max(0.0)).sum();
+
+    let mut titles = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .gap(px(2.0))
+        .child(
+            div()
+                .truncate()
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title.into()),
+        );
+    if let Some(meta) = meta {
+        titles = titles.child(
+            div()
+                .truncate()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(meta.to_string())),
+        );
+    }
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .flex_none()
+        .child(titles);
+    if let Some(center_value) = center_value {
+        let mut center = div()
+            .flex()
+            .flex_col()
+            .items_end()
+            .flex_none()
+            .font_family(code.font_family)
+            .text_size(px(13.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .child(SharedString::from(center_value.to_string()));
+        if let Some(center_label) = center_label {
+            center = center.child(
+                div()
+                    .text_size(px(10.0))
+                    .font_weight(FontWeight::NORMAL)
+                    .text_color(theme.colors.text_muted)
+                    .child(SharedString::from(center_label.to_string())),
+            );
+        }
+        head = head.child(center);
+    }
+
+    let mut bar = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .flex_none()
+        .h(theme.spacing.lg)
+        .overflow_hidden()
+        .rounded(theme.radii.full)
+        .bg(theme.colors.muted);
+    for segment in segments {
+        bar = bar.child(
+            div()
+                .flex_grow(segment.value.max(0.0001))
+                .flex_shrink(1.0)
+                .flex_basis(px(0.0))
+                .bg(segment.tone.color(theme)),
+        );
+    }
+
+    let mut legend = div().flex().flex_col().flex_1().min_h(px(0.0)).justify_center().gap(theme.spacing.xs);
+    for segment in segments {
+        let share = if total > 0.0 { ((segment.value / total) * 100.0).round() as i32 } else { 0 };
+        legend = legend.child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(theme.spacing.sm)
+                .child(div().flex_none().size(px(8.0)).rounded(theme.radii.sm).bg(segment.tone.color(theme)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.0))
+                        .truncate()
+                        .font_family(detail.font_family)
+                        .text_size(detail.font_size)
+                        .child(segment.label.clone()),
+                )
+                .child(
+                    div()
+                        .flex_none()
+                        .font_family(detail.font_family)
+                        .text_size(detail.font_size)
+                        .text_color(theme.colors.text_muted)
+                        .child(SharedString::from(format!("{}%", share))),
+                ),
+        );
+    }
+
+    fill()
+        .flex_col()
+        .gap(theme.spacing.sm)
+        .p(theme.spacing.lg)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(bar)
+        .child(legend)
+}
+
+/// Full-fill heatmap rows with labels and 5 intensity levels.
+pub fn heatmap(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    meta: Option<&str>,
+    value: Option<&str>,
+    columns: &[&str],
+    rows: &[HeatmapRow],
+    tone: ChartTone,
+    max: Option<f32>,
+) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label;
+    let tint = tone.color(theme);
+    let computed_max = max.unwrap_or_else(|| {
+        rows.iter()
+            .flat_map(|row| row.values.iter())
+            .fold(0.0_f32, |top, item| top.max(*item))
+    });
+
+    let mut titles = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .gap(px(2.0))
+        .child(
+            div()
+                .truncate()
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title.into()),
+        );
+    if let Some(meta) = meta {
+        titles = titles.child(
+            div()
+                .truncate()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(meta.to_string())),
+        );
+    }
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .flex_none()
+        .child(titles);
+    if let Some(value) = value {
+        head = head.child(
+            div()
+                .flex_none()
+                .font_family(code.font_family)
+                .text_size(px(18.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(SharedString::from(value.to_string())),
+        );
+    }
+
+    let mut header_row = div().flex().flex_row().flex_none().gap(px(3.0)).child(div().flex_none().w(theme.spacing.xxxl));
+    for column in columns {
+        header_row = header_row.child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_center()
+                .font_family(code.font_family)
+                .text_size(px(9.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(column.to_string())),
+        );
+    }
+
+    let mut cells = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_h(px(0.0))
+        .gap(px(3.0))
+        .child(header_row);
+    for row in rows {
+        let mut line = div()
+            .flex()
+            .flex_row()
+            .flex_1()
+            .min_h(px(18.0))
+            .gap(px(3.0))
+            .child(
+                div()
+                    .flex_none()
+                    .w(theme.spacing.xxxl)
+                    .truncate()
+                    .font_family(code.font_family)
+                    .text_size(px(9.0))
+                    .text_color(theme.colors.text_muted)
+                    .child(row.label.clone()),
+            );
+        for item in &row.values {
+            let level = if *item <= 0.0 {
+                0.0
+            } else if computed_max > 0.0 {
+                ((*item / computed_max) * 5.0).ceil().clamp(1.0, 5.0) / 5.0
+            } else {
+                0.2
+            };
+            let background = if level <= 0.0 {
+                theme.colors.surface
+            } else {
+                tint.opacity(0.12 + level * 0.74)
+            };
+            line = line.child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.0))
+                    .min_h(px(18.0))
+                    .rounded(theme.radii.sm)
+                    .bg(background),
+            );
+        }
+        cells = cells.child(line);
+    }
+
+    fill()
+        .flex_col()
+        .gap(theme.spacing.sm)
+        .p(theme.spacing.lg)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(cells)
+}
+
+#[derive(Clone, Debug)]
+pub struct TableColumn {
+    pub label: SharedString,
+    pub weight: f32,
+    pub align_end: bool,
+}
+
+impl TableColumn {
+    pub fn new(label: impl Into<SharedString>) -> Self {
+        Self { label: label.into(), weight: 1.0, align_end: false }
+    }
+
+    pub fn weight(mut self, weight: f32) -> Self {
+        self.weight = weight.max(0.1);
+        self
+    }
+
+    pub fn align_end(mut self) -> Self {
+        self.align_end = true;
+        self
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct TableRow {
+    pub cells: Vec<SharedString>,
+    pub selected: bool,
+    pub id: Option<SharedString>,
+}
+
+impl TableRow {
+    pub fn new(cells: &[&str]) -> Self {
+        Self { cells: cells.iter().map(|cell| SharedString::from(cell.to_string())).collect(), selected: false, id: None }
+    }
+
+    pub fn selected(mut self) -> Self {
+        self.selected = true;
+        self
+    }
+
+    pub fn id(mut self, id: impl Into<SharedString>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+}
+
+/// Full-fill data table with weighted columns and selected rows.
+pub fn data_table(theme: &Theme, columns: &[TableColumn], rows: &[TableRow]) -> Div {
+    let detail = theme.text_styles.label_sm;
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .flex_none()
+        .bg(theme.colors.muted)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border);
+    for column in columns {
+        let mut cell = div()
+            .flex_grow(column.weight)
+            .flex_shrink(1.0)
+            .flex_basis(px(0.0))
+            .min_w(px(0.0))
+            .px(theme.spacing.sm)
+            .py(theme.spacing.xs)
+            .truncate()
+            .font_family(detail.font_family)
+            .text_size(px(10.0))
+            .text_color(theme.colors.text_muted);
+        if column.align_end {
+            cell = cell.text_right();
+        }
+        head = head.child(cell.child(column.label.clone()));
+    }
+
+    let mut body = div().flex().flex_col().flex_1().min_h(px(0.0)).overflow_hidden();
+    for row in rows {
+        let mut line = div()
+            .w_full()
+            .flex()
+            .flex_row()
+            .items_center()
+            .flex_1()
+            .min_h(px(28.0))
+            .border_b(theme.border_widths.thin)
+            .border_color(theme.colors.border)
+            .bg(if row.selected { theme.colors.muted } else { rgba(0x00000000) });
+        for (index, column) in columns.iter().enumerate() {
+            let mut cell = div()
+                .flex_grow(column.weight)
+                .flex_shrink(1.0)
+                .flex_basis(px(0.0))
+                .min_w(px(0.0))
+                .px(theme.spacing.sm)
+                .py(theme.spacing.xs)
+                .truncate()
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .text_color(if column.align_end { theme.colors.text_muted } else { theme.colors.text });
+            if column.align_end {
+                cell = cell.text_right();
+            }
+            line = line.child(cell.child(row.cells.get(index).cloned().unwrap_or_default()));
+        }
+        body = body.child(line);
+    }
+
+    fill()
+        .flex_col()
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(body)
+}
+
+fn page_items(current: usize, count: usize) -> Vec<usize> {
+    if count <= 7 {
+        return (1..=count).collect();
+    }
+    let mut items = vec![1];
+    if current > 3 {
+        items.push(0);
+    }
+    for value in current.saturating_sub(1).max(2)..=current.saturating_add(1).min(count - 1) {
+        items.push(value);
+    }
+    if current < count - 2 {
+        items.push(0);
+    }
+    items.push(count);
+    items
+}
+
+/// Full-fill pagination bar. Page buttons are visual; the host owns state.
+pub fn pagination(theme: &Theme, page: usize, page_count: usize, info: Option<&str>) -> Div {
+    let detail = theme.text_styles.label_sm;
+    let safe_count = page_count.max(1);
+    let current = page.clamp(1, safe_count);
+    let label = info.map(|text| text.to_string()).unwrap_or_else(|| format!("Page {} of {}", current, safe_count));
+    let mut pages = div().flex().flex_row().flex_wrap().items_center().gap(px(2.0));
+    pages = pages.child(
+        div()
+            .px(theme.spacing.sm)
+            .py(px(4.0))
+            .rounded(theme.radii.sm)
+            .font_family(detail.font_family)
+            .text_size(detail.font_size)
+            .text_color(if current == 1 { theme.colors.text_muted.opacity(0.45) } else { theme.colors.text_muted })
+            .child("Prev"),
+    );
+    for item in page_items(current, safe_count) {
+        if item == 0 {
+            pages = pages.child(
+                div()
+                    .px(px(4.0))
+                    .font_family(detail.font_family)
+                    .text_size(detail.font_size)
+                    .text_color(theme.colors.text_muted)
+                    .child("…"),
+            );
+        } else {
+            let active = item == current;
+            pages = pages.child(
+                div()
+                    .flex_none()
+                    .min_w(theme.spacing.xxl)
+                    .items_center()
+                    .justify_center()
+                    .px(theme.spacing.sm)
+                    .py(px(4.0))
+                    .rounded(theme.radii.sm)
+                    .bg(if active { theme.colors.primary } else { rgba(0x00000000) })
+                    .font_family(detail.font_family)
+                    .text_size(detail.font_size)
+                    .text_color(if active { theme.colors.primary_foreground } else { theme.colors.text_muted })
+                    .child(SharedString::from(item.to_string())),
+            );
+        }
+    }
+    pages = pages.child(
+        div()
+            .px(theme.spacing.sm)
+            .py(px(4.0))
+            .rounded(theme.radii.sm)
+            .font_family(detail.font_family)
+            .text_size(detail.font_size)
+            .text_color(if current == safe_count { theme.colors.text_muted.opacity(0.45) } else { theme.colors.text_muted })
+            .child("Next"),
+    );
+
+    fill()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.md)
+        .py(theme.spacing.xs)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(
+            div()
+                .flex_none()
+                .font_family(detail.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(label)),
+        )
+        .child(pages)
+}
+
 {{end}}

@@ -682,6 +682,22 @@ export interface ChartBar {
   tone?: ChartTone;
 }
 
+export interface ChartPoint {
+  label: string;
+  value: number;
+}
+
+export interface ChartSegment {
+  label: string;
+  value: number;
+  tone?: ChartTone;
+}
+
+export interface HeatmapRow {
+  label: string;
+  values: Array<number | null>;
+}
+
 export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
   title: string;
   meta?: string;
@@ -696,13 +712,79 @@ export interface SparklineProps extends Omit<HTMLAttributes<HTMLDivElement>, "ti
   tone?: ChartTone;
 }
 
+export interface LineChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  meta?: string;
+  value?: string;
+  points: ChartPoint[];
+  area?: boolean;
+  tone?: ChartTone;
+}
+
+export interface DonutChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  meta?: string;
+  segments: ChartSegment[];
+  centerValue?: string;
+  centerLabel?: string;
+}
+
+export interface HeatmapProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  meta?: string;
+  value?: string;
+  columns: string[];
+  rows: HeatmapRow[];
+  tone?: ChartTone;
+  max?: number;
+}
+
 function toneClass(base: string, tone: ChartTone | undefined): string {
   return base + (tone && tone !== "primary" ? " " + base + "--" + tone : "");
+}
+
+function toneVar(tone: ChartTone | undefined): string {
+  switch (tone) {
+    case "accent":
+      return "var(--trs-color-accent)";
+    case "success":
+      return "var(--trs-color-success)";
+    case "warning":
+      return "var(--trs-color-warning)";
+    case "danger":
+      return "var(--trs-color-danger)";
+    case "info":
+      return "var(--trs-color-info)";
+    default:
+      return "var(--trs-color-primary)";
+  }
 }
 
 function percent(value: number, max: number): number {
   if (max <= 0 || value <= 0) return 0;
   return Math.max(3, Math.min(100, Math.round((value / max) * 1000) / 10));
+}
+
+function chartHead(title: string, meta?: string, value?: string, className = "trs-chart__head") {
+  return (
+    <div className={className}>
+      <div className="trs-chart__titles">
+        <span className={className === "trs-chart__head" ? "trs-chart__title" : "trs-donut__title"}>
+          {title}
+        </span>
+        {meta ? (
+          <span className={className === "trs-chart__head" ? "trs-chart__meta" : "trs-donut__meta"}>
+            {meta}
+          </span>
+        ) : null}
+      </div>
+      {value ? (
+        <span className={className === "trs-chart__head" ? "trs-chart__value" : "trs-donut__title"}>
+          {value}
+        </span>
+      ) : null}
+    </div>
+  );
 }
 
 export function BarChart({ title, meta, value, bars, className, ...rest }: BarChartProps) {
@@ -715,13 +797,7 @@ export function BarChart({ title, meta, value, bars, className, ...rest }: BarCh
       aria-label={title}
       {...rest}
     >
-      <div className="trs-chart__head">
-        <div className="trs-chart__titles">
-          <span className="trs-chart__title">{title}</span>
-          {meta ? <span className="trs-chart__meta">{meta}</span> : null}
-        </div>
-        {value ? <span className="trs-chart__value">{value}</span> : null}
-      </div>
+      {chartHead(title, meta, value)}
       <div className="trs-chart__plot" role="img" aria-label={title + ": " + summary}>
         {bars.map((bar, index) => {
           const barStyle: CSSProperties = { height: percent(bar.value, max) + "%" };
@@ -757,16 +833,391 @@ export function Sparkline({ title, value, values, tone, className, ...rest }: Sp
         <span className="trs-sparkline__title">{title}</span>
         {value ? <span className="trs-sparkline__value">{value}</span> : null}
       </div>
-      <div
-        className="trs-sparkline__plot"
-        role="img"
-        aria-label={title + ": " + values.join(", ")}
-      >
+      <div className="trs-sparkline__plot" role="img" aria-label={title + ": " + values.join(", ")}>
         {values.map((item, index) => {
           const barStyle: CSSProperties = { height: percent(item, max) + "%" };
           return <span key={index} className="trs-sparkline__bar" style={barStyle} />;
         })}
       </div>
+    </div>
+  );
+}
+
+export function LineChart({
+  title,
+  meta,
+  value,
+  points,
+  area = true,
+  tone,
+  className,
+  ...rest
+}: LineChartProps) {
+  const max = points.reduce((top, point) => Math.max(top, point.value), 0);
+  const coords = points.map((point, index) => {
+    const x = points.length > 1 ? 2 + (index / (points.length - 1)) * 96 : 50;
+    const ratio = max > 0 ? Math.max(0, point.value) / max : 0;
+    const y = 37 - ratio * 32;
+    return { x, y };
+  });
+  const linePoints = coords.map((coord) => coord.x.toFixed(2) + "," + coord.y.toFixed(2)).join(" ");
+  const areaPoints = coords.length > 1 ? "0,40 " + linePoints + " 100,40" : "";
+  const summary = points.map((point) => point.label + " " + point.value).join(", ");
+  const toneModifier = tone && tone !== "primary" ? " trs-line-chart--" + tone : "";
+  return (
+    <div
+      className={["trs-chart trs-line-chart" + toneModifier, className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      {chartHead(title, meta, value)}
+      <div className="trs-line-chart__plot">
+        <svg
+          className="trs-line-chart__svg"
+          viewBox="0 0 100 40"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={title + ": " + summary}
+        >
+          <line className="trs-line-chart__grid" x1="0" y1="20" x2="100" y2="20" />
+          {area && areaPoints ? <polygon className="trs-line-chart__area" points={areaPoints} /> : null}
+          {linePoints ? <polyline className="trs-line-chart__line" points={linePoints} /> : null}
+          {coords.map((coord, index) => (
+            <circle
+              key={index}
+              className="trs-line-chart__dot"
+              cx={coord.x}
+              cy={coord.y}
+              r="1.4"
+            />
+          ))}
+        </svg>
+      </div>
+      <div className="trs-chart__labels" aria-hidden="true">
+        {points.map((point, index) => (
+          <span key={point.label + "-" + index} className="trs-chart__label">
+            {point.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function DonutChart({
+  title,
+  meta,
+  segments,
+  centerValue,
+  centerLabel,
+  className,
+  ...rest
+}: DonutChartProps) {
+  const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
+  const stops: string[] = [];
+  let cursor = 0;
+  for (const segment of segments) {
+    const share = total > 0 ? (Math.max(0, segment.value) / total) * 100 : 0;
+    const start = cursor;
+    cursor += share;
+    stops.push(toneVar(segment.tone) + " " + start.toFixed(2) + "% " + cursor.toFixed(2) + "%");
+  }
+  const ringStyle: CSSProperties = {
+    background: total > 0 ? "conic-gradient(" + stops.join(", ") + ")" : "var(--trs-color-muted)",
+  };
+  return (
+    <div
+      className={["trs-donut", className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-donut__head">
+        <div className="trs-chart__titles">
+          <span className="trs-donut__title">{title}</span>
+          {meta ? <span className="trs-donut__meta">{meta}</span> : null}
+        </div>
+      </div>
+      <div className="trs-donut__body">
+        <div className="trs-donut__ring" style={ringStyle} role="img" aria-label={title}>
+          <div className="trs-donut__hole">
+            {centerValue ? <span className="trs-donut__center-value">{centerValue}</span> : null}
+            {centerLabel ? <span className="trs-donut__center-label">{centerLabel}</span> : null}
+          </div>
+        </div>
+        <div className="trs-donut__legend">
+          {segments.map((segment, index) => (
+            <div key={segment.label + "-" + index} className="trs-donut__legend-item">
+              <span className={toneClass("trs-donut__swatch", segment.tone)} />
+              <span className="trs-donut__legend-label">{segment.label}</span>
+              <span className="trs-donut__legend-value">{segment.value}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Heatmap({
+  title,
+  meta,
+  value,
+  columns,
+  rows,
+  tone,
+  max,
+  className,
+  ...rest
+}: HeatmapProps) {
+  const computedMax =
+    max !== undefined
+      ? max
+      : rows.reduce(
+          (top: number, row: HeatmapRow) =>
+            row.values.reduce<number>((inner, item) => Math.max(inner, item ?? 0), top),
+          0,
+        );
+  const toneModifier = tone && tone !== "primary" ? " trs-heatmap--" + tone : "";
+  const summary = rows
+    .map((row) => row.label + ": " + row.values.map((item) => (item === null ? "0" : item)).join(", "))
+    .join("; ");
+  return (
+    <div
+      className={["trs-heatmap" + toneModifier, className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-heatmap__head">
+        <div className="trs-chart__titles">
+          <span className="trs-heatmap__title">{title}</span>
+          {meta ? <span className="trs-heatmap__meta">{meta}</span> : null}
+        </div>
+        {value ? <span className="trs-heatmap__value">{value}</span> : null}
+      </div>
+      <div className="trs-heatmap__grid" role="img" aria-label={title + ": " + summary}>
+        <div className="trs-heatmap__row">
+          <span className="trs-heatmap__corner" aria-hidden="true" />
+          {columns.map((column) => (
+            <span key={column} className="trs-heatmap__collabel">
+              {column}
+            </span>
+          ))}
+        </div>
+        {rows.map((row, rowIndex) => (
+          <div key={row.label + "-" + rowIndex} className="trs-heatmap__row">
+            <span className="trs-heatmap__rowlabel">{row.label}</span>
+            {row.values.map((item, cellIndex) => {
+              const level =
+                item === null || item <= 0
+                  ? 0
+                  : computedMax > 0
+                    ? Math.max(1, Math.min(5, Math.ceil((item / computedMax) * 5)))
+                    : 1;
+              return (
+                <span
+                  key={cellIndex}
+                  className={
+                    "trs-heatmap__cell" +
+                    (item === null ? " trs-heatmap__cell--empty" : level > 0 ? " trs-heatmap__cell--" + level : "")
+                  }
+                  title={(columns[cellIndex] ?? "") + " · " + (item === null ? "—" : item)}
+                />
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+{{end}}
+
+{{define "react_data_table"}}import type { HTMLAttributes, KeyboardEvent, ReactNode } from "react";
+
+export type DataTableAlign = "start" | "center" | "end";
+
+export interface DataTableColumn {
+  key: string;
+  label: string;
+  align?: DataTableAlign;
+  weight?: number;
+}
+
+export interface DataTableRow {
+  id?: string;
+  cells: ReactNode[];
+}
+
+export interface DataTableProps extends Omit<HTMLAttributes<HTMLDivElement>, "children"> {
+  columns: DataTableColumn[];
+  rows: DataTableRow[];
+  activeRowId?: string;
+  onRowClick?: (row: DataTableRow, index: number) => void;
+  footer?: ReactNode;
+}
+
+export interface PaginationProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange"> {
+  page: number;
+  pageCount: number;
+  onPageChange?: (page: number) => void;
+  info?: string;
+}
+
+function cellClass(align: DataTableAlign | undefined): string {
+  if (align === "end") return "trs-data-table__cell trs-data-table__cell--num";
+  if (align === "center") return "trs-data-table__cell trs-data-table__cell--center";
+  return "trs-data-table__cell";
+}
+
+function pageItems(page: number, pageCount: number): Array<number | "gap"> {
+  if (pageCount <= 7) return Array.from({ length: pageCount }, (_, index) => index + 1);
+  const items: Array<number | "gap"> = [1];
+  if (page > 3) items.push("gap");
+  for (let current = Math.max(2, page - 1); current <= Math.min(pageCount - 1, page + 1); current++) {
+    items.push(current);
+  }
+  if (page < pageCount - 2) items.push("gap");
+  items.push(pageCount);
+  return items;
+}
+
+export function DataTable({
+  columns,
+  rows,
+  activeRowId,
+  onRowClick,
+  footer,
+  className,
+  ...rest
+}: DataTableProps) {
+  return (
+    <div
+      className={["trs-data-table", className].filter(Boolean).join(" ")}
+      role="table"
+      {...rest}
+    >
+      <div className="trs-data-table__row trs-data-table__row--head" role="row">
+        {columns.map((column) => (
+          <span
+            key={column.key}
+            className={cellClass(column.align)}
+            style={column.weight !== undefined ? { flexGrow: column.weight } : undefined}
+            role="columnheader"
+          >
+            {column.label}
+          </span>
+        ))}
+      </div>
+      {rows.map((row, rowIndex) => {
+        const rowId = row.id ?? String(rowIndex);
+        const selected = activeRowId === rowId;
+        const clickable = Boolean(onRowClick);
+        const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+          if (!onRowClick) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onRowClick(row, rowIndex);
+          }
+        };
+        return (
+          <div
+            key={rowId}
+            className={
+              "trs-data-table__row" +
+              (selected ? " trs-data-table__row--selected" : "") +
+              (clickable ? " trs-data-table__row--clickable" : "")
+            }
+            role="row"
+            aria-selected={selected || undefined}
+            tabIndex={clickable ? 0 : undefined}
+            onClick={clickable ? () => onRowClick?.(row, rowIndex) : undefined}
+            onKeyDown={clickable ? handleKeyDown : undefined}
+          >
+            {row.cells.map((cell, cellIndex) => (
+              <span
+                key={cellIndex}
+                className={cellClass(columns[cellIndex]?.align)}
+                style={
+                  columns[cellIndex]?.weight !== undefined
+                    ? { flexGrow: columns[cellIndex].weight }
+                    : undefined
+                }
+                role="cell"
+              >
+                {cell}
+              </span>
+            ))}
+          </div>
+        );
+      })}
+      {footer !== undefined ? <div className="trs-data-table__footer">{footer}</div> : null}
+    </div>
+  );
+}
+
+export function Pagination({
+  page,
+  pageCount,
+  onPageChange,
+  info,
+  className,
+  ...rest
+}: PaginationProps) {
+  const safeCount = Math.max(1, pageCount);
+  const current = Math.min(Math.max(1, page), safeCount);
+  const items = pageItems(current, safeCount);
+  const go = (next: number) => {
+    if (next < 1 || next > safeCount || next === current) return;
+    onPageChange?.(next);
+  };
+  return (
+    <div
+      className={["trs-pagination", className].filter(Boolean).join(" ")}
+      role="navigation"
+      aria-label="Pagination"
+      {...rest}
+    >
+      <span>{info ?? "Page " + current + " of " + safeCount}</span>
+      <span className="trs-pagination__pages">
+        <button
+          className="trs-pagination__nav"
+          type="button"
+          disabled={current === 1}
+          onClick={() => go(current - 1)}
+        >
+          Prev
+        </button>
+        {items.map((item, index) =>
+          item === "gap" ? (
+            <span key={"gap-" + index} className="trs-pagination__nav" aria-hidden="true">
+              …
+            </span>
+          ) : (
+            <button
+              key={item}
+              className={
+                "trs-pagination__page" + (item === current ? " trs-pagination__page--active" : "")
+              }
+              type="button"
+              aria-current={item === current ? "page" : undefined}
+              onClick={() => go(item)}
+            >
+              {item}
+            </button>
+          ),
+        )}
+        <button
+          className="trs-pagination__nav"
+          type="button"
+          disabled={current === safeCount}
+          onClick={() => go(current + 1)}
+        >
+          Next
+        </button>
+      </span>
     </div>
   );
 }
@@ -940,8 +1391,27 @@ export { BufferList } from "./BufferList";
 export type { BufferItem, BufferListProps } from "./BufferList";
 export { FileTree } from "./FileTree";
 export type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./FileTree";
-export { BarChart, Sparkline } from "./Charts";
-export type { BarChartProps, ChartBar, ChartTone, SparklineProps } from "./Charts";
+export { BarChart, DonutChart, Heatmap, LineChart, Sparkline } from "./Charts";
+export type {
+  BarChartProps,
+  ChartBar,
+  ChartPoint,
+  ChartSegment,
+  ChartTone,
+  DonutChartProps,
+  HeatmapProps,
+  HeatmapRow,
+  LineChartProps,
+  SparklineProps,
+} from "./Charts";
+export { DataTable, Pagination } from "./DataTable";
+export type {
+  DataTableAlign,
+  DataTableColumn,
+  DataTableProps,
+  DataTableRow,
+  PaginationProps,
+} from "./DataTable";
 export { Diagnostics } from "./Diagnostics";
 export type {
   DiagnosticItem,

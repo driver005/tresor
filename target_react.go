@@ -29,6 +29,7 @@ func (r reactTarget) generate(t theme) ([]outputFile, error) {
 		{"react_buffer_list", "BufferList.tsx"},
 		{"react_file_tree", "FileTree.tsx"},
 		{"react_charts", "Charts.tsx"},
+		{"react_data_table", "DataTable.tsx"},
 		{"react_diagnostics", "Diagnostics.tsx"},
 		{"react_index", "index.ts"},
 	}

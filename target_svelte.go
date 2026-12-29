@@ -36,6 +36,11 @@ func (s svelteTarget) generate(t theme) ([]outputFile, error) {
 		{"svelte_bar_chart", "BarChart.svelte", "svelte"},
 		{"svelte_sparkline", "Sparkline.svelte", "svelte"},
 		{"svelte_diagnostics", "Diagnostics.svelte", "svelte"},
+		{"svelte_line_chart", "LineChart.svelte", "svelte"},
+		{"svelte_donut_chart", "DonutChart.svelte", "svelte"},
+		{"svelte_heatmap", "Heatmap.svelte", "svelte"},
+		{"svelte_data_table", "DataTable.svelte", "svelte"},
+		{"svelte_pagination", "Pagination.svelte", "svelte"},
 	}
 	files := make([]outputFile, 0, len(specs)+2)
 	themeModule, err := renderer.render("web_theme", (webThemeModule{}).data(t).view())

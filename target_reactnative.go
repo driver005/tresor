@@ -30,6 +30,7 @@ func (r reactNativeTarget) generate(t theme) ([]outputFile, error) {
 		{"rn_buffer_list", "BufferList.tsx"},
 		{"rn_file_tree", "FileTree.tsx"},
 		{"rn_charts", "Charts.tsx"},
+		{"rn_data_table", "DataTable.tsx"},
 		{"rn_diagnostics", "Diagnostics.tsx"},
 		{"rn_index", "index.ts"},
 	}

@@ -226,6 +226,26 @@
     .demo-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .demo-nav-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
     .demo-diagnostics-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+    .demo-line-cell { display: flex; flex: 1.25 1 380px; min-width: 0; height: 360px; }
+    .demo-donut-cell { display: flex; flex: 0.85 1 280px; min-width: 0; height: 360px; }
+    .demo-heatmap-cell { display: flex; flex: 1.1 1 340px; min-width: 0; height: 360px; }
+    .demo-suite-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+    .demo-datatable-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 300px; }
+    .demo-pagination-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 44px; }
+    .demo-suite-cell { display: flex; flex: 1 1 360px; min-width: 0; height: 420px; }
+    .demo-select-cell { display: flex; min-width: 0; height: 52px; }
+    .demo-textarea-cell { display: flex; min-width: 0; height: 88px; }
+    .demo-check-cell { display: flex; align-items: center; width: fit-content; min-width: 0; height: 20px; }
+    .demo-slider-cell { display: flex; min-width: 0; height: 22px; }
+    .demo-segmented-cell { display: flex; min-width: 0; height: 32px; }
+    .demo-modal-cell { display: flex; min-width: 0; height: 156px; }
+    .demo-modal-btn { display: flex; width: 86px; height: 28px; min-width: 0; }
+    .demo-toolbar-cell { display: flex; min-width: 0; height: 38px; }
+    .demo-loading-row { display: flex; gap: 8px; min-width: 0; height: 62px; }
+    .demo-skeleton-cell { display: flex; flex: 1.2 1 120px; min-width: 0; height: 62px; }
+    .demo-spinner-cell { display: flex; flex: 0.8 1 100px; min-width: 0; height: 62px; }
+    .demo-divider-cell { display: flex; min-width: 0; height: 16px; }
+    .demo-popover-cell { display: flex; min-width: 0; height: 58px; }
     .demo-chart-cell { display: flex; flex: 1.15 1 380px; min-width: 0; height: 360px; }
     .demo-spark-cell { display: flex; flex: 0.65 1 240px; min-width: 0; height: 360px; }
     .demo-diagnostics-cell { display: flex; flex: 1.35 1 420px; min-width: 0; height: 360px; }
@@ -277,7 +297,7 @@
       .demo-window-cell { height: 560px; }
       .demo-control-cell { flex-basis: 100%; height: 264px; }
       .demo-code__num { flex-basis: 22px; }
-      .demo-fuzzy-cell, .demo-buffer-cell, .demo-file-tree-cell, .demo-primitive-cell, .demo-chart-cell, .demo-spark-cell, .demo-diagnostics-cell { flex-basis: 100%; }
+      .demo-fuzzy-cell, .demo-buffer-cell, .demo-file-tree-cell, .demo-primitive-cell, .demo-chart-cell, .demo-spark-cell, .demo-diagnostics-cell, .demo-line-cell, .demo-donut-cell, .demo-heatmap-cell, .demo-suite-cell { flex-basis: 100%; }
       .demo-fuzzy-cell { height: 440px; }
       .demo-buffer-cell { height: 400px; }
       .demo-file-tree-cell { height: 380px; }
@@ -285,6 +305,10 @@
       .demo-chart-cell { height: 320px; }
       .demo-spark-cell { height: 220px; }
       .demo-diagnostics-cell { height: 440px; }
+      .demo-line-cell { height: 320px; }
+      .demo-donut-cell { height: 300px; }
+      .demo-heatmap-cell { height: 320px; }
+      .demo-suite-cell { height: 440px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .demo-nav-links a { transition: none; }
@@ -301,6 +325,7 @@
       <a href="#navigation">Navigate</a>
       <a href="#controls">Controls</a>
       <a href="#diagnostics">Diagnostics</a>
+      <a href="#suite">Suite</a>
       <a href="#primitives">Primitives</a>
     </nav>
     <div class="demo-flavors" role="group" aria-label="Catppuccin flavor">
@@ -796,6 +821,247 @@
                   <span class="trs-diagnostics__snippet">go run . generate all --check</span>
                 </span>
               </button>
+            </div>
+          </div>
+        </div>
+        <div class="demo-line-cell">
+          <div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart">
+            <div class="trs-chart__head">
+              <div class="trs-chart__titles">
+                <span class="trs-chart__title">Generation duration</span>
+                <span class="trs-chart__meta">last 8 runs · ms</span>
+              </div>
+              <span class="trs-chart__value">122 ms</span>
+            </div>
+            <div class="trs-line-chart__plot">
+              <svg class="trs-line-chart__svg" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Generation duration trending down from 180 to 122 milliseconds">
+                <line class="trs-line-chart__grid" x1="0" y1="20" x2="100" y2="20"></line>
+                <polygon class="trs-line-chart__area" points="0,40 2.00,5.00 15.71,7.67 29.43,10.33 43.14,8.91 56.86,12.11 70.57,13.18 84.29,14.60 98.00,15.31 100,40"></polygon>
+                <polyline class="trs-line-chart__line" points="2.00,5.00 15.71,7.67 29.43,10.33 43.14,8.91 56.86,12.11 70.57,13.18 84.29,14.60 98.00,15.31"></polyline>
+            <circle class="trs-line-chart__dot" cx="2.00" cy="5.00" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="15.71" cy="7.67" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="29.43" cy="10.33" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="43.14" cy="8.91" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="56.86" cy="12.11" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="70.57" cy="13.18" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="84.29" cy="14.60" r="1.4"></circle>
+            <circle class="trs-line-chart__dot" cx="98.00" cy="15.31" r="1.4"></circle>
+              </svg>
+            </div>
+            <div class="trs-chart__labels" aria-hidden="true">
+            <span class="trs-chart__label">r1</span>
+            <span class="trs-chart__label">r2</span>
+            <span class="trs-chart__label">r3</span>
+            <span class="trs-chart__label">r4</span>
+            <span class="trs-chart__label">r5</span>
+            <span class="trs-chart__label">r6</span>
+            <span class="trs-chart__label">r7</span>
+            <span class="trs-chart__label">r8</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-donut-cell">
+          <div class="trs-donut" role="group" aria-label="Generated targets share">
+            <div class="trs-donut__head">
+              <div class="trs-chart__titles">
+                <span class="trs-donut__title">Target share</span>
+                <span class="trs-donut__meta">files per target</span>
+              </div>
+            </div>
+            <div class="trs-donut__body">
+              <div class="trs-donut__ring" style="background: conic-gradient(var(--trs-color-primary) 0% 24%, var(--trs-color-accent) 24% 48%, var(--trs-color-success) 48% 66%, var(--trs-color-info) 66% 84%, var(--trs-color-warning) 84% 100%)" role="img" aria-label="Target share donut chart">
+                <div class="trs-donut__hole"><span class="trs-donut__center-value">6</span><span class="trs-donut__center-label">targets</span></div>
+              </div>
+              <div class="trs-donut__legend">
+                <div class="trs-donut__legend-item"><span class="trs-donut__swatch"></span><span class="trs-donut__legend-label">React</span><span class="trs-donut__legend-value">57</span></div>
+                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--accent"></span><span class="trs-donut__legend-label">Svelte</span><span class="trs-donut__legend-value">61</span></div>
+                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--success"></span><span class="trs-donut__legend-label">GPUI</span><span class="trs-donut__legend-value">46</span></div>
+                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--info"></span><span class="trs-donut__legend-label">HTMX</span><span class="trs-donut__legend-value">44</span></div>
+                <div class="trs-donut__legend-item"><span class="trs-donut__swatch trs-donut__swatch--warning"></span><span class="trs-donut__legend-label">Native</span><span class="trs-donut__legend-value">56</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-heatmap-cell">
+          <div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap">
+            <div class="trs-heatmap__head">
+              <div class="trs-chart__titles">
+                <span class="trs-heatmap__title">Target activity</span>
+                <span class="trs-heatmap__meta">regenerations · weekday</span>
+              </div>
+              <span class="trs-heatmap__value">42</span>
+            </div>
+            <div class="trs-heatmap__grid" role="img" aria-label="Activity heatmap for htmx, svelte, react across Monday to Friday">
+              <div class="trs-heatmap__row"><span class="trs-heatmap__corner"></span><span class="trs-heatmap__collabel">Mon</span><span class="trs-heatmap__collabel">Tue</span><span class="trs-heatmap__collabel">Wed</span><span class="trs-heatmap__collabel">Thu</span><span class="trs-heatmap__collabel">Fri</span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">htmx</span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Mon · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Tue · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Wed · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Thu · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Fri · 4"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">svelte</span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Mon · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Wed · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Thu · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Fri · 5"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">react</span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Mon · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Tue · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--5" title="Wed · 5"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Fri · 3"></span></div>
+              <div class="trs-heatmap__row"><span class="trs-heatmap__rowlabel">gpui</span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Mon · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--3" title="Tue · 3"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Wed · 2"></span><span class="trs-heatmap__cell trs-heatmap__cell--4" title="Thu · 4"></span><span class="trs-heatmap__cell trs-heatmap__cell--2" title="Fri · 2"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-section" id="suite" aria-labelledby="suite-title">
+      <div class="demo-section-head">
+        <h2 class="trs-text-heading" id="suite-title">Tables, forms, overlays, and the rest.</h2>
+        <p class="trs-text-body demo-section-text">A full working suite: weighted data tables, pagination, selects, textareas, checkboxes, radios, sliders, segmented controls, modals, popovers, skeleton loaders, spinners, toolbars, and dividers.</p>
+      </div>
+      <div class="demo-suite-grid">
+        <div class="demo-datatable-cell">
+          <div class="trs-data-table" role="table" aria-label="Generated targets">
+            <div class="trs-data-table__row trs-data-table__row--head" role="row">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="columnheader">Target</span>
+              <span class="trs-data-table__cell" role="columnheader">Files</span>
+              <span class="trs-data-table__cell" role="columnheader">Components</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="columnheader">Size</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="columnheader">Status</span>
+            </div>
+            <div class="trs-data-table__row trs-data-table__row--selected trs-data-table__row--clickable" role="row" aria-selected="true" tabindex="0">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>htmx</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">44</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">6.4 KB</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
+            </div>
+            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>svelte</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">61</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">23</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">8.1 KB</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
+            </div>
+            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>react</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">57</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">9.2 KB</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
+            </div>
+            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>react-native</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">56</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">20</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">11.4 KB</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--success trs-badge--sm">Ready</span></span></span>
+            </div>
+            <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0">
+              <span class="trs-data-table__cell trs-data-table__cell--wide" role="cell"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg>gpui</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">46</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">17</span>
+              <span class="trs-data-table__cell trs-data-table__cell--num" role="cell">9.7 KB</span>
+              <span class="trs-data-table__cell trs-data-table__cell--center" role="cell"><span class="demo-badge-cell"><span class="trs-badge trs-badge--warning trs-badge--sm">Check</span></span></span>
+            </div>
+            <div class="trs-data-table__footer">
+              <span>5 of 6 targets shown</span>
+              <span>311 total files · sorted by target</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-pagination-cell">
+          <div class="trs-pagination" role="navigation" aria-label="Pagination example">
+            <span>Page 1 of 6 · 311 files</span>
+            <span class="trs-pagination__pages">
+              <button class="trs-pagination__nav" type="button" disabled>Prev</button>
+              <button class="trs-pagination__page trs-pagination__page--active" type="button" aria-current="page">1</button>
+              <button class="trs-pagination__page" type="button">2</button>
+              <button class="trs-pagination__page" type="button">3</button>
+              <button class="trs-pagination__page" type="button">4</button>
+              <button class="trs-pagination__page" type="button">5</button>
+              <button class="trs-pagination__page" type="button">6</button>
+              <button class="trs-pagination__nav" type="button">Next</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="demo-suite-cell">
+          <div class="trs-card trs-card--md">
+            <div class="demo-card-inner">
+              <div class="demo-card-head">
+                <h3 class="trs-text-title"><svg class="trs-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg>Form controls</h3>
+                <p class="trs-text-body-sm demo-card-text">Select, textarea, checkbox, radio, slider, and segmented control.</p>
+              </div>
+              <div class="demo-select-cell">
+                <label class="trs-select">
+                  <span class="trs-select__label">Target</span>
+                  <span class="trs-select__frame">
+                    <select class="trs-select__control" aria-label="Target">
+                      <option>React</option>
+                      <option>Svelte</option>
+                      <option>React Native</option>
+                      <option>GPUI</option>
+                    </select>
+                    <span class="trs-select__chevron"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span>
+                  </span>
+                </label>
+              </div>
+              <div class="demo-textarea-cell">
+                <label class="trs-textarea">
+                  <span class="trs-textarea__label">Theme notes</span>
+                  <textarea class="trs-textarea__control" rows="2" placeholder="Describe this theme…" aria-label="Theme notes"></textarea>
+                </label>
+              </div>
+              <div class="demo-inline">
+                <span class="demo-check-cell"><label class="trs-checkbox"><input class="trs-checkbox__input" type="checkbox" checked><span class="trs-checkbox__box"><svg class="trs-icon" aria-hidden="true"><use href="#i-check"></use></svg></span><span class="trs-checkbox__label">Include icons</span></label></span>
+                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode" checked><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Strict</span></label></span>
+                <span class="demo-check-cell"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="suite-mode"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Loose</span></label></span>
+              </div>
+              <div class="demo-slider-cell">
+                <label class="trs-slider">
+                  <input class="trs-slider__input" type="range" min="0" max="100" value="72" aria-label="Opacity">
+                  <span class="trs-slider__value">72%</span>
+                </label>
+              </div>
+              <div class="demo-segmented-cell">
+                <div class="trs-segmented" role="group" aria-label="Density">
+                  <button class="trs-segmented__item trs-segmented__item--active" type="button" aria-pressed="true">Compact</button>
+                  <button class="trs-segmented__item" type="button" aria-pressed="false">Default</button>
+                  <button class="trs-segmented__item" type="button" aria-pressed="false">Comfortable</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-suite-cell">
+          <div class="trs-card trs-card--md">
+            <div class="demo-card-inner">
+              <div class="demo-card-head">
+                <h3 class="trs-text-title"><svg class="trs-icon" aria-hidden="true"><use href="#i-layout-panel-left"></use></svg>Overlays &amp; loading</h3>
+                <p class="trs-text-body-sm demo-card-text">Modal, popover, skeleton, spinner, toolbar, and divider.</p>
+              </div>
+              <div class="demo-modal-cell">
+                <div class="trs-modal" role="dialog" aria-label="Regenerate targets">
+                  <div class="trs-modal__header">
+                    <span class="trs-modal__title">Regenerate targets?</span>
+                    <span class="demo-badge-cell"><button class="trs-icon-button" type="button" aria-label="Close"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
+                  </div>
+                  <div class="trs-modal__body">All six targets will be overwritten from theme.yaml. Locally edited files are preserved unless you force.</div>
+                  <div class="trs-modal__footer">
+                    <span class="demo-modal-btn"><button class="trs-button trs-button--secondary trs-button--sm" type="button">Cancel</button></span>
+                    <span class="demo-modal-btn"><button class="trs-button trs-button--primary trs-button--sm" type="button">Generate</button></span>
+                  </div>
+                </div>
+              </div>
+              <div class="demo-toolbar-cell">
+                <div class="trs-toolbar" role="toolbar" aria-label="Editor toolbar">
+                  <span class="trs-toolbar__group"><span class="demo-icon-btn-cell"><button class="trs-icon-button trs-icon-button--active" type="button" aria-label="Files"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></button></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg></button></span></span>
+                  <span class="trs-toolbar__separator" aria-hidden="true"></span>
+                  <span class="trs-toolbar__group"><span class="demo-chip-cell"><span class="trs-chip"><span class="trs-chip__dot" aria-hidden="true"></span>main</span></span></span>
+                  <span class="trs-toolbar__spacer"></span>
+                  <span class="demo-chip-cell"><span class="trs-chip trs-chip--success">Saved</span></span>
+                </div>
+              </div>
+              <div class="demo-loading-row">
+                <div class="demo-skeleton-cell"><div class="trs-skeleton"><span class="trs-skeleton__line trs-skeleton__line--title"></span><span class="trs-skeleton__line trs-skeleton__line--medium"></span><span class="trs-skeleton__line trs-skeleton__line--short"></span></div></div>
+                <div class="demo-spinner-cell"><div class="trs-spinner"><span class="trs-spinner__ring" aria-hidden="true"></span>Generating…</div></div>
+              </div>
+              <div class="demo-divider-cell"><div class="trs-divider"><span class="trs-divider__line"></span>or<span class="trs-divider__line"></span></div></div>
+              <div class="demo-popover-cell"><div class="trs-popover"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
             </div>
           </div>
         </div>
