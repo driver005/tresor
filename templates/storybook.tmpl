@@ -1,0 +1,732 @@
+{{define "storybook"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.themeName}} storybook</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    * { box-sizing: border-box; }
+    body.sb-shell { display: flex; flex-direction: column; width: 100%; height: 100vh; max-width: 100%; min-width: 0; min-height: 0; margin: 0; overflow: hidden; background-color: var(--trs-color-background); color: var(--trs-color-text); font-family: var(--trs-font-family-sans); }
+    .sb-header { display: flex; flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--trs-color-border); background-color: var(--trs-color-surface); }
+    .sb-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--trs-color-text); font-family: var(--trs-font-family-mono); font-size: 12px; font-weight: 600; text-decoration: none; }
+    .sb-brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 6px; background-color: var(--trs-color-primary); color: var(--trs-color-primary-foreground); }
+    .sb-search { display: flex; flex: 1 1 220px; max-width: 360px; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--trs-color-border); border-radius: 6px; background-color: var(--trs-color-input-background); color: var(--trs-color-text-muted); }
+    .sb-search input { flex: 1 1 auto; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--trs-color-text); font: inherit; font-size: 12px; }
+    .sb-header-spacer { flex: 1 1 auto; }
+    .sb-flavors { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border: 1px solid var(--trs-color-border); border-radius: 8px; background-color: var(--trs-color-background); }
+    .sb-flavor { padding: 4px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--trs-color-text-muted); cursor: pointer; font-size: 11px; font-weight: 500; }
+    .sb-flavor.is-active { background-color: var(--trs-color-primary); color: var(--trs-color-primary-foreground); }
+    .sb-link { padding: 5px 10px; border: 1px solid var(--trs-color-border); border-radius: 6px; color: var(--trs-color-text-muted); font-size: 11px; text-decoration: none; }
+    .sb-body { display: flex; flex: 1 1 auto; flex-direction: row; min-width: 0; min-height: 0; }
+    .sb-sidebar { display: flex; flex: 0 0 230px; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; padding: 10px; overflow-y: auto; border-right: 1px solid var(--trs-color-border); background-color: var(--trs-color-surface); }
+    .sb-group-label { padding: 8px 8px 2px; color: var(--trs-color-text-muted); font-family: var(--trs-font-family-mono); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .sb-nav-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--trs-color-text-muted); text-align: left; cursor: pointer; font-size: 12px; }
+    .sb-nav-item:hover { background-color: var(--trs-color-muted); color: var(--trs-color-text); }
+    .sb-nav-item.is-active { background-color: var(--trs-color-muted); color: var(--trs-color-text); box-shadow: inset 2px 0 0 var(--trs-color-primary); }
+    .sb-nav-tag { font-family: var(--trs-font-family-mono); font-size: 8px; color: var(--trs-color-text-muted); text-transform: uppercase; }
+    .sb-main { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+    .sb-main-head { display: flex; flex: 0 0 auto; flex-direction: column; gap: 4px; padding: 14px 20px 10px; }
+    .sb-main-head h1 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -0.02em; }
+    .sb-main-head p { margin: 0; max-width: 80ch; color: var(--trs-color-text-muted); font-size: 12px; line-height: 1.5; }
+    .sb-stage { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-width: 0; min-height: 0; padding: 18px 20px; overflow: auto; background-image: radial-gradient(color-mix(in srgb, var(--trs-color-border) 55%, transparent) 1px, transparent 1px); background-size: 18px 18px; }
+    .sb-story { display: flex; flex: 1 1 auto; width: 100%; height: 100%; min-width: 0; min-height: 0; align-items: center; justify-content: center; }
+    .sb-frame { display: flex; width: 100%; max-width: 760px; height: 360px; min-width: 0; min-height: 0; }
+    .sb-frame--xs { max-width: 360px; height: 80px; }
+    .sb-frame--sm { max-width: 460px; height: 150px; }
+    .sb-frame--smw { max-width: 560px; height: 180px; }
+    .sb-frame--md { max-width: 680px; height: 300px; }
+    .sb-frame--narrow { max-width: 420px; height: 360px; }
+    .sb-frame--wide { max-width: 980px; height: 400px; }
+    .sb-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; height: auto; }
+    .sb-cell { display: flex; flex: 0 0 auto; min-width: 0; height: 34px; }
+    .sb-cell--width { width: 132px; }
+    .sb-cell--sm { width: 90px; height: 28px; }
+    .sb-cell--lg { width: 150px; height: 42px; }
+    .sb-cell--badge { width: 76px; height: 22px; }
+    .sb-cell--chip { width: 92px; height: 26px; }
+    .sb-cell--avatar { width: 36px; height: 36px; }
+    .sb-cell--notice { width: 100%; height: 56px; }
+    .sb-cell--progress { width: 100%; height: 44px; }
+    .sb-cell--slider { width: 100%; height: 26px; }
+    .sb-cell--segmented { width: 100%; height: 34px; }
+    .sb-stack { flex-direction: column; align-items: stretch; gap: 12px; }
+    .sb-stack .sb-fill { display: flex; flex: 1 1 auto; min-width: 0; min-height: 0; }
+    .sb-trigger-row { display: flex; flex: 0 0 auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .sb-trigger-slot { display: flex; width: 128px; height: 32px; min-width: 0; }
+    .sb-log { display: flex; flex: 0 0 150px; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; padding: 8px 14px 10px; border-top: 1px solid var(--trs-color-border); background-color: var(--trs-color-surface); }
+    .sb-log-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; color: var(--trs-color-text-muted); font-family: var(--trs-font-family-mono); font-size: 10px; }
+    .sb-log-head button { padding: 2px 8px; border: 1px solid var(--trs-color-border); border-radius: 4px; background: transparent; color: var(--trs-color-text-muted); cursor: pointer; font-size: 10px; }
+    .sb-log-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; font-family: var(--trs-font-family-mono); font-size: 10px; line-height: 1.5; }
+    .sb-log-entry { display: flex; flex-direction: row; gap: 8px; min-width: 0; }
+    .sb-log-entry code { flex: 0 0 auto; color: var(--trs-color-primary); }
+    .sb-log-entry span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--trs-color-text-muted); }
+    .sb-log-empty { color: var(--trs-color-text-muted); }
+    @media (max-width: 820px) {
+      .sb-sidebar { flex-basis: 170px; }
+      .sb-frame, .sb-frame--wide, .sb-frame--md, .sb-frame--sm, .sb-frame--smw, .sb-frame--narrow { max-width: 100%; }
+      .sb-log { flex-basis: 110px; }
+    }
+    @media (max-width: 600px) {
+      .sb-body { flex-direction: column; }
+      .sb-sidebar { flex: 0 0 auto; max-height: 150px; flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--trs-color-border); }
+      .sb-group-label { width: 100%; }
+      .sb-main-head { padding: 10px 12px 6px; }
+      .sb-stage { padding: 10px; }
+    }
+  </style>
+</head>
+<body class="sb-shell">
+  {{.iconSprite}}
+  <header class="sb-header">
+    <a class="sb-brand" href="#button"><span class="sb-brand-mark"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span>{{.themeName}} storybook</a>
+    <label class="sb-search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg><input id="sb-search" type="search" placeholder="Search stories…" aria-label="Search stories"></label>
+    <span class="sb-header-spacer"></span>
+    <div class="sb-flavors" role="group" aria-label="Theme flavor">
+      <button class="sb-flavor" type="button" data-flavor="latte" aria-pressed="false">Latte</button>
+      <button class="sb-flavor" type="button" data-flavor="frappe" aria-pressed="false">Frappé</button>
+      <button class="sb-flavor" type="button" data-flavor="macchiato" aria-pressed="false">Macchiato</button>
+      <button class="sb-flavor is-active" type="button" data-flavor="mocha" aria-pressed="true">Mocha</button>
+    </div>
+    <a class="sb-link" href="examples.html">Full example</a>
+  </header>
+
+  <div class="sb-body">
+    <aside class="sb-sidebar" aria-label="Stories">
+      <div class="sb-group" data-group="Controls">
+        <div class="sb-group-label">Controls</div>
+        <button class="sb-nav-item is-active" type="button" data-story-link="button">Button <span class="sb-nav-tag">action</span></button>
+        <button class="sb-nav-item" type="button" data-story-link="badge">Badge</button>
+        <button class="sb-nav-item" type="button" data-story-link="chip">Chip</button>
+        <button class="sb-nav-item" type="button" data-story-link="avatar">Avatar</button>
+        <button class="sb-nav-item" type="button" data-story-link="progress">Progress</button>
+      </div>
+      <div class="sb-group" data-group="Forms">
+        <div class="sb-group-label">Forms</div>
+        <button class="sb-nav-item" type="button" data-story-link="input">Input</button>
+        <button class="sb-nav-item" type="button" data-story-link="select">Select</button>
+        <button class="sb-nav-item" type="button" data-story-link="textarea">Textarea</button>
+        <button class="sb-nav-item" type="button" data-story-link="toggle">Toggle</button>
+        <button class="sb-nav-item" type="button" data-story-link="checkbox">Checkbox</button>
+        <button class="sb-nav-item" type="button" data-story-link="radio">Radio group</button>
+        <button class="sb-nav-item" type="button" data-story-link="slider">Slider</button>
+        <button class="sb-nav-item" type="button" data-story-link="segmented">Segmented control</button>
+      </div>
+      <div class="sb-group" data-group="Feedback">
+        <div class="sb-group-label">Feedback</div>
+        <button class="sb-nav-item" type="button" data-story-link="banner">Banner</button>
+        <button class="sb-nav-item" type="button" data-story-link="callout">Callout</button>
+        <button class="sb-nav-item" type="button" data-story-link="notice">Notice</button>
+        <button class="sb-nav-item" type="button" data-story-link="skeleton">Skeleton &amp; spinner</button>
+      </div>
+      <div class="sb-group" data-group="Navigation">
+        <div class="sb-group-label">Navigation</div>
+        <button class="sb-nav-item" type="button" data-story-link="tabs">Tabs</button>
+        <button class="sb-nav-item" type="button" data-story-link="disclosure">Disclosure</button>
+        <button class="sb-nav-item" type="button" data-story-link="fuzzy-finder">Fuzzy finder</button>
+        <button class="sb-nav-item" type="button" data-story-link="command-palette">Command palette</button>
+        <button class="sb-nav-item" type="button" data-story-link="buffer-list">Buffer list</button>
+        <button class="sb-nav-item" type="button" data-story-link="file-tree">File tree</button>
+      </div>
+      <div class="sb-group" data-group="Overlays">
+        <div class="sb-group-label">Overlays</div>
+        <button class="sb-nav-item" type="button" data-story-link="tooltip">Tooltip</button>
+        <button class="sb-nav-item" type="button" data-story-link="context-menu">Context menu</button>
+        <button class="sb-nav-item" type="button" data-story-link="modal">Modal</button>
+        <button class="sb-nav-item" type="button" data-story-link="popover">Popover</button>
+      </div>
+      <div class="sb-group" data-group="Data">
+        <div class="sb-group-label">Data</div>
+        <button class="sb-nav-item" type="button" data-story-link="data-table">Data table</button>
+        <button class="sb-nav-item" type="button" data-story-link="pagination">Pagination</button>
+        <button class="sb-nav-item" type="button" data-story-link="diagnostics">Diagnostics</button>
+      </div>
+      <div class="sb-group" data-group="Charts">
+        <div class="sb-group-label">Charts</div>
+        <button class="sb-nav-item" type="button" data-story-link="bar-chart">Bar chart</button>
+        <button class="sb-nav-item" type="button" data-story-link="line-chart">Line / area chart</button>
+        <button class="sb-nav-item" type="button" data-story-link="sparkline">Sparkline</button>
+        <button class="sb-nav-item" type="button" data-story-link="donut-chart">Donut chart</button>
+        <button class="sb-nav-item" type="button" data-story-link="heatmap">Heatmap</button>
+      </div>
+      <div class="sb-group" data-group="Editor">
+        <div class="sb-group-label">Editor</div>
+        <button class="sb-nav-item" type="button" data-story-link="settings">Settings</button>
+        <button class="sb-nav-item" type="button" data-story-link="statusbar">Status bar</button>
+      </div>
+    </aside>
+
+    <main class="sb-main">
+      <div class="sb-main-head">
+        <h1 id="sb-title">Button</h1>
+        <p id="sb-description">Buttons trigger actions. Each button calls a user handler with variant and size payload.</p>
+      </div>
+      <div class="sb-stage">
+        <section class="sb-story" data-story="button" data-title="Button" data-description="Buttons trigger actions. Each button calls a user handler with variant and size payload.">
+          <div class="sb-frame sb-row">
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--primary trs-button--md" type="button" data-tresor-action="generate" data-tresor-handler="sbAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate</button></div>
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--secondary trs-button--md" type="button" data-tresor-action="preview" data-tresor-handler="sbAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-eye"></use></svg>Preview</button></div>
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--outline trs-button--md" type="button" data-tresor-action="outline" data-tresor-handler="sbAction">Outline</button></div>
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--ghost trs-button--md" type="button" data-tresor-action="cancel" data-tresor-handler="sbAction"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Cancel</button></div>
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--danger trs-button--md" type="button" data-tresor-action="delete" data-tresor-handler="sbAction">Delete</button></div>
+            <div class="sb-cell sb-cell--width"><button class="trs-button trs-button--primary trs-button--md" type="button" disabled>Disabled</button></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="badge" data-title="Badge" data-description="Status and count badges across semantic tones." hidden>
+          <div class="sb-frame sb-row">
+            <div class="sb-cell sb-cell--badge"><span class="trs-badge trs-badge--primary trs-badge--sm">New</span></div>
+            <div class="sb-cell sb-cell--badge"><span class="trs-badge trs-badge--accent trs-badge--sm">Beta</span></div>
+            <div class="sb-cell sb-cell--badge"><span class="trs-badge trs-badge--success trs-badge--sm">Clean</span></div>
+            <div class="sb-cell sb-cell--badge"><span class="trs-badge trs-badge--warning trs-badge--sm">Modified</span></div>
+            <div class="sb-cell sb-cell--badge"><span class="trs-badge trs-badge--danger trs-badge--sm">3</span></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="chip" data-title="Chip" data-description="Compact metadata chips, optionally with a status dot." hidden>
+          <div class="sb-frame sb-row">
+            <div class="sb-cell sb-cell--chip"><span class="trs-chip">CSS</span></div>
+            <div class="sb-cell sb-cell--chip"><span class="trs-chip trs-chip--accent"><span class="trs-chip__dot"></span>Svelte</span></div>
+            <div class="sb-cell sb-cell--chip"><span class="trs-chip trs-chip--success"><span class="trs-chip__dot"></span>React</span></div>
+            <div class="sb-cell sb-cell--chip"><span class="trs-chip trs-chip--warning"><span class="trs-chip__dot"></span>Native</span></div>
+            <div class="sb-cell sb-cell--chip"><span class="trs-chip trs-chip--danger"><span class="trs-chip__dot"></span>GPUI</span></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="avatar" data-title="Avatar" data-description="Initials avatar in neutral and tinted variants." hidden>
+          <div class="sb-frame sb-row">
+            <div class="sb-cell sb-cell--avatar"><span class="trs-avatar trs-avatar--accent">AK</span></div>
+            <div class="sb-cell sb-cell--avatar"><span class="trs-avatar trs-avatar--info">MJ</span></div>
+            <div class="sb-cell sb-cell--avatar"><span class="trs-avatar trs-avatar--success">SL</span></div>
+            <div class="sb-cell sb-cell--avatar"><span class="trs-avatar">+4</span></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="progress" data-title="Progress" data-description="Flex track progress with label and value." hidden>
+          <div class="sb-frame sb-frame--sm">
+            <div class="sb-cell sb-cell--progress"><div class="trs-progress" role="progressbar" aria-label="Generating targets" aria-valuemin="0" aria-valuemax="100" aria-valuenow="66"><div class="trs-progress__meta"><span>Generating targets</span><span>4 / 6</span></div><div class="trs-progress__track"><span class="trs-progress__bar" style="width: 66%"></span></div></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="input" data-title="Input" data-description="Text input inside a flex frame with icon and native change callback." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div class="sb-cell sb-cell--width" style="width: 100%; height: 40px"><div class="trs-input trs-input--md"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg><input class="trs-input__control" type="text" placeholder="Search commands…" aria-label="Search" data-tresor-input data-tresor-handler="sbInput"></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="select" data-title="Select" data-description="Native select styled inside a token-driven frame." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <label class="trs-select"><span class="trs-select__label">Target</span><span class="trs-select__frame"><select class="trs-select__control" aria-label="Target" data-tresor-select data-tresor-handler="sbSelect"><option>React</option><option>Svelte</option><option>React Native</option><option>GPUI</option></select><span class="trs-select__chevron">▾</span></span></label>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="textarea" data-title="Textarea" data-description="Flex-filled multiline input with input callback." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <label class="trs-textarea"><span class="trs-textarea__label">Theme notes</span><textarea class="trs-textarea__control" rows="3" placeholder="Describe this theme…" aria-label="Theme notes" data-tresor-input data-tresor-handler="sbInput"></textarea></label>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="toggle" data-title="Toggle" data-description="Accessible switch with checked state and change handler." hidden>
+          <div class="sb-frame sb-frame--sm">
+            <label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked data-tresor-toggle data-tresor-handler="sbToggle"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span><span class="trs-toggle__label">Format on save</span></label>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="checkbox" data-title="Checkbox" data-description="Custom checkbox with native checked state and callback." hidden>
+          <div class="sb-frame sb-frame--sm">
+            <label class="trs-checkbox"><input class="trs-checkbox__input" type="checkbox" checked data-tresor-toggle data-tresor-handler="sbToggle"><span class="trs-checkbox__box"><span aria-hidden="true">✓</span></span><span class="trs-checkbox__label">Include icons</span></label>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="radio" data-title="Radio group" data-description="Mutually exclusive radio options." hidden>
+          <div class="sb-frame sb-frame--sm">
+            <div style="display:flex; flex-direction:row; flex-wrap:wrap; gap:16px; align-items:center; width:100%">
+              <div class="sb-cell sb-cell--sm" style="width:96px; height:24px"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="sb-radio" checked data-tresor-radio data-tresor-handler="sbRadio"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Strict</span></label></div>
+              <div class="sb-cell sb-cell--sm" style="width:96px; height:24px"><label class="trs-radio"><input class="trs-radio__input" type="radio" name="sb-radio" data-tresor-radio data-tresor-handler="sbRadio"><span class="trs-radio__box"><span class="trs-radio__dot"></span></span><span class="trs-radio__label">Loose</span></label></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="slider" data-title="Slider" data-description="Range input with live value and callback." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div class="sb-cell sb-cell--slider"><label class="trs-slider"><input class="trs-slider__input" type="range" min="0" max="100" value="72" aria-label="Opacity" data-tresor-slider data-tresor-suffix="%" data-tresor-handler="sbSlider"><span class="trs-slider__value">72%</span></label></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="segmented" data-title="Segmented control" data-description="Compact exclusive choice control with pressed state." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div class="sb-cell sb-cell--segmented"><div class="trs-segmented" role="group" aria-label="Density" data-tresor-component="segmented" data-tresor-handler="sbSegment"><button class="trs-segmented__item trs-segmented__item--active" type="button" aria-pressed="true" data-tresor-segment="compact">Compact</button><button class="trs-segmented__item" type="button" aria-pressed="false" data-tresor-segment="default">Default</button><button class="trs-segmented__item" type="button" aria-pressed="false" data-tresor-segment="comfortable">Comfortable</button></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="banner" data-title="Banner" data-description="Inline banner with severity accent rail and action." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div style="display:flex; flex-direction:column; gap:8px; width:100%">
+              <div class="sb-cell" style="width:100%; height:44px"><div class="trs-banner trs-banner--info"><span class="trs-banner__icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></span><div class="trs-banner__body"><span class="trs-banner__title">Theme regenerated</span><span class="trs-banner__text">All six targets rebuilt.</span></div></div></div>
+              <div class="sb-cell" style="width:100%; height:44px"><div class="trs-banner trs-banner--warning"><span class="trs-banner__icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-eye"></use></svg></span><div class="trs-banner__body"><span class="trs-banner__title">Review target fonts</span><span class="trs-banner__text">Bundle fonts in native apps.</span></div></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="callout" data-title="Callout" data-description="Note block with accent rail, title, and body." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div class="sb-cell" style="width:100%; height:86px"><div class="trs-callout"><span class="trs-callout__title"><svg class="trs-icon" aria-hidden="true"><use href="#i-palette"></use></svg>Catppuccin style guide</span><span class="trs-callout__text">Colors follow the active flavor and remap through runtime tokens.</span></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="notice" data-title="Notice" data-description="Dismissible notice with count badge and callback." hidden>
+          <div class="sb-frame sb-frame--smw">
+            <div style="display:flex; flex-direction:column; gap:8px; width:100%">
+              <div class="sb-cell sb-cell--notice"><div class="trs-notice" data-tresor-dismissable><svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg><div class="trs-notice__body"><span class="trs-notice__title">Theme regenerated</span><span class="trs-notice__text">All targets rebuilt from theme.yaml.</span></div><span class="trs-cell sb-cell--badge" style="width:34px;height:20px"><span class="trs-badge trs-badge--accent trs-badge--sm">6</span></span><span class="sb-cell sb-cell--sm" style="width:24px;height:24px"><button class="trs-icon-button" type="button" aria-label="Dismiss notice" data-tresor-dismiss><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="skeleton" data-title="Skeleton &amp; spinner" data-description="Loading placeholders and rotating spinner with reduced-motion support." hidden>
+          <div class="sb-frame sb-row">
+            <div class="sb-cell" style="width:240px; height:84px"><div class="trs-skeleton"><span class="trs-skeleton__line trs-skeleton__line--title"></span><span class="trs-skeleton__line trs-skeleton__line--medium"></span><span class="trs-skeleton__line trs-skeleton__line--short"></span></div></div>
+            <div class="sb-cell" style="width:150px; height:84px"><div class="trs-spinner"><span class="trs-spinner__ring"></span>Generating…</div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="tabs" data-title="Tabs" data-description="Tab bar with active state, arrow/Enter keys, and close buttons." hidden>
+          <div class="sb-frame sb-frame--md sb-stack">
+            <div class="trs-tabs" role="tablist" aria-label="Story tabs" data-tresor-component="tabs" data-tresor-handler="sbTab">
+              <button class="trs-tab trs-tab--active" type="button" role="tab" aria-selected="true" data-tresor-tab="theme.yaml">theme.yaml<span class="trs-tab__close">×</span></button>
+              <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="styles.css">styles.css<span class="trs-tab__close">×</span></button>
+              <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="theme.ts">theme.ts<span class="trs-tab__close">×</span></button>
+            </div>
+            <div class="sb-fill" data-tresor-tab-panels>
+              <div class="trs-card trs-card--md" data-tresor-tab-panel="theme.yaml" style="width:100%"><span class="trs-text-body-sm">theme.yaml panel — tokens and variants.</span></div>
+              <div class="trs-card trs-card--md" data-tresor-tab-panel="styles.css" hidden style="width:100%"><span class="trs-text-body-sm">styles.css panel — layout and component styles.</span></div>
+              <div class="trs-card trs-card--md" data-tresor-tab-panel="theme.ts" hidden style="width:100%"><span class="trs-text-body-sm">theme.ts panel — typed theme packs.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="disclosure" data-title="Disclosure" data-description="Native details/summary with rotating chevron and toggle callback." hidden>
+          <div class="sb-frame sb-frame--sm">
+            <details class="trs-disclosure" open data-tresor-action="disclosure" data-tresor-handler="sbDisclosure" style="width:100%"><summary class="trs-disclosure__summary"><span class="trs-disclosure__chevron"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span>Keybindings</summary><div class="trs-disclosure__content"><span><span class="trs-keycap">⌘K</span> Command palette</span><span><span class="trs-keycap">⌘P</span> Open file</span><span><span class="trs-keycap">⌘G</span> Generate targets</span></div></details>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="tooltip" data-title="Tooltip" data-description="Clickable tooltip with keycap hint." hidden>
+          <div class="sb-frame sb-row">
+            <div class="sb-cell" style="width:170px; height:30px"><div class="trs-tooltip" data-tresor-tooltip="true" data-tresor-handler="sbTooltip"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg>Generate<span class="trs-keycap">⌘G</span></div></div>
+            <div class="sb-cell" style="width:150px; height:30px"><div class="trs-tooltip" data-tresor-tooltip="true" data-tresor-handler="sbTooltip">Quick open<span class="trs-keycap">⌘P</span></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="context-menu" data-title="Context menu" data-description="Keyboard and pointer menu with active and danger items." hidden>
+          <div class="sb-frame sb-frame--narrow">
+            <div class="trs-context-menu" role="menu" aria-label="File actions" style="height:100%">
+              <button class="trs-context-menu__item trs-context-menu__item--active" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="sbMenu" data-tresor-menu="New file"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg>New file<span class="trs-context-menu__shortcut">⌘N</span></button>
+              <button class="trs-context-menu__item" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="sbMenu" data-tresor-menu="Copy path"><svg class="trs-icon" aria-hidden="true"><use href="#i-copy"></use></svg>Copy path<span class="trs-context-menu__shortcut">⇧⌥C</span></button>
+              <button class="trs-context-menu__item" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="sbMenu" data-tresor-menu="Download target"><svg class="trs-icon" aria-hidden="true"><use href="#i-download"></use></svg>Download target<span class="trs-context-menu__shortcut">⌘S</span></button>
+              <div class="trs-context-menu__separator" role="separator"></div>
+              <button class="trs-context-menu__item trs-context-menu__item--danger" type="button" role="menuitem" data-tresor-action="menu" data-tresor-handler="sbMenu" data-tresor-menu="Delete buffer"><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg>Delete buffer<span class="trs-context-menu__shortcut">⌫</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="modal" data-title="Modal" data-description="Dialog with open/close callbacks, Escape, focus return, and footer actions." hidden>
+          <div class="sb-frame sb-frame--md sb-stack">
+            <div class="sb-trigger-row"><div class="sb-trigger-slot"><button class="trs-button trs-button--secondary trs-button--sm" type="button" data-tresor-modal-open="#sb-modal" data-tresor-handler="sbModal">Open modal</button></div></div>
+            <div class="sb-fill"><div class="trs-modal" id="sb-modal" role="dialog" aria-label="Regenerate targets" data-tresor-component="modal" data-tresor-handler="sbModal"><div class="trs-modal__header"><span class="trs-modal__title">Regenerate targets?</span><button class="trs-icon-button" type="button" aria-label="Close" data-tresor-modal-close><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></div><div class="trs-modal__body">All six targets will be overwritten from theme.yaml. Locally edited files are preserved unless you force.</div><div class="trs-modal__footer"><div class="sb-trigger-slot"><button class="trs-button trs-button--secondary trs-button--sm" type="button" data-tresor-modal-close>Cancel</button></div><div class="sb-trigger-slot"><button class="trs-button trs-button--primary trs-button--sm" type="button" data-tresor-action="generate" data-tresor-handler="sbAction" data-tresor-modal-close>Generate</button></div></div></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="popover" data-title="Popover" data-description="Popover with trigger toggle, outside click, and Escape behavior." hidden>
+          <div class="sb-frame sb-frame--sm sb-stack">
+            <div class="sb-trigger-row"><div class="sb-trigger-slot"><button class="trs-button trs-button--secondary trs-button--sm" type="button" data-tresor-popover-toggle="#sb-popover" data-tresor-handler="sbPopover">Toggle popover</button></div></div>
+            <div class="sb-fill"><div class="trs-popover" id="sb-popover" data-tresor-popover="true" data-tresor-handler="sbPopover"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="fuzzy-finder" data-title="Fuzzy finder" data-description="Subsequence matching, grouped results, arrow keys, Enter select, Escape clear." hidden>
+          <div class="sb-frame sb-frame--md">
+            <div class="trs-fuzzy-finder" data-tresor-component="fuzzy" data-tresor-handler="sbFuzzy">
+              <div class="trs-fuzzy-finder__search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg><input class="trs-palette__input" type="search" placeholder="Search files…" aria-label="Fuzzy search" data-tresor-fuzzy-input><span class="trs-keycap">esc</span></div>
+              <div class="trs-fuzzy-finder__results" role="listbox">
+                <div class="trs-fuzzy-finder__group">Files</div>
+                <button class="trs-fuzzy-finder__item trs-fuzzy-finder__item--active" type="button" role="option" aria-selected="true" data-tresor-fuzzy-item="theme.yaml" data-tresor-fuzzy-path="tresor/theme.yaml"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-fuzzy-finder__name">theme.yaml</span><span class="trs-fuzzy-finder__path">tresor/theme.yaml</span></button>
+                <button class="trs-fuzzy-finder__item" type="button" role="option" aria-selected="false" data-tresor-fuzzy-item="styles.css" data-tresor-fuzzy-path="htmx/styles.css"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-fuzzy-finder__name">styles.css</span><span class="trs-fuzzy-finder__path">htmx/styles.css</span></button>
+                <button class="trs-fuzzy-finder__item" type="button" role="option" aria-selected="false" data-tresor-fuzzy-item="theme.ts" data-tresor-fuzzy-path="react/theme.ts"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-fuzzy-finder__name">theme.ts</span><span class="trs-fuzzy-finder__path">react/theme.ts</span></button>
+                <div class="trs-fuzzy-finder__group">Commands</div>
+                <button class="trs-fuzzy-finder__item" type="button" role="option" aria-selected="false" data-tresor-fuzzy-item="Generate design system" data-tresor-fuzzy-path="tresor / Build"><svg class="trs-icon" aria-hidden="true"><use href="#i-play"></use></svg><span class="trs-fuzzy-finder__name">Generate design system</span><span class="trs-fuzzy-finder__path">tresor / Build</span></button>
+              </div>
+              <div class="trs-fuzzy-finder__footer"><span class="trs-fuzzy-finder__hint"><span class="trs-keycap">↑</span><span class="trs-keycap">↓</span>navigate</span><span class="trs-fuzzy-finder__hint"><span class="trs-keycap">↵</span>open</span><span class="trs-fuzzy-finder__hint trs-fuzzy-finder__count" data-tresor-fuzzy-count>4 results</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="command-palette" data-title="Command palette" data-description="Search commands, arrow keys, Enter executes, Escape clears." hidden>
+          <div class="sb-frame sb-frame--md">
+            <div class="trs-palette" role="group" aria-label="Command palette" data-tresor-component="palette" data-tresor-handler="sbPalette" style="width:100%">
+              <div class="trs-palette__search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg><input class="trs-palette__input" type="text" placeholder="Type a command…" aria-label="Search commands"></div>
+              <div class="trs-palette__list">
+                <button class="trs-palette__item trs-palette__item--active" type="button" data-tresor-palette-item="Generate design system"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg><span class="trs-palette__label">Generate design system</span><span class="trs-keycap">⌘G</span></button>
+                <button class="trs-palette__item" type="button" data-tresor-palette-item="Open theme.yaml"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-palette__label">Open theme.yaml</span><span class="trs-keycap">⌘P</span></button>
+                <button class="trs-palette__item" type="button" data-tresor-palette-item="Switch color mode"><svg class="trs-icon" aria-hidden="true"><use href="#i-moon"></use></svg><span class="trs-palette__label">Switch color mode</span><span class="trs-keycap">⌘⇧D</span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="buffer-list" data-title="Buffer list" data-description="Open buffers with active selection, dirty markers, and shortcuts." hidden>
+          <div class="sb-frame sb-frame--narrow">
+            <div class="trs-buffer-list" role="group" aria-label="Open buffers" data-tresor-handler="sbBuffer">
+              <div class="trs-buffer-list__header"><span class="trs-buffer-list__title"><svg class="trs-icon" aria-hidden="true"><use href="#i-list-filter"></use></svg>Open buffers</span><span class="trs-buffer-list__count">3</span></div>
+              <div class="trs-buffer-list__items" role="listbox">
+                <button class="trs-buffer-list__item trs-buffer-list__item--active" type="button" role="option" aria-selected="true" data-tresor-buffer-item="theme.yaml"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-buffer-list__name">theme.yaml</span><span class="trs-buffer-list__path">tresor</span><span class="trs-buffer-list__meta"><span class="trs-buffer-list__dirty"></span><span class="trs-keycap">1</span></span></button>
+                <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false" data-tresor-buffer-item="styles.css"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-buffer-list__name">styles.css</span><span class="trs-buffer-list__path">htmx</span><span class="trs-buffer-list__meta"><span class="trs-keycap">2</span></span></button>
+                <button class="trs-buffer-list__item" type="button" role="option" aria-selected="false" data-tresor-buffer-item="theme.ts"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-buffer-list__name">theme.ts</span><span class="trs-buffer-list__path">react</span><span class="trs-buffer-list__meta"><span class="trs-keycap">3</span></span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="file-tree" data-title="File tree" data-description="Expand/collapse folders, select files, create, collapse all, and refresh." hidden>
+          <div class="sb-frame sb-frame--narrow">
+            <div class="trs-file-tree" role="tree" aria-label="Project files" data-tresor-component="file-tree" data-tresor-handler="sbTree">
+              <div class="trs-file-tree__header"><span class="trs-file-tree__title"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg>Project</span><span class="trs-file-tree__actions"><button class="trs-file-tree__action" type="button" aria-label="New file" data-tresor-tree-action="new"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></button><button class="trs-file-tree__action" type="button" aria-label="Collapse folders" data-tresor-tree-action="collapse"><svg class="trs-icon" aria-hidden="true"><use href="#i-list-filter"></use></svg></button><button class="trs-file-tree__action" type="button" aria-label="Refresh files" data-tresor-tree-action="refresh"><svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg></button></span></div>
+              <div class="trs-file-tree__body">
+                <div class="trs-tree-row trs-file-tree__row trs-file-tree__row--root" role="treeitem" aria-level="1" data-tresor-depth="0" data-tresor-tree-row="tresor" aria-expanded="true" tabindex="0"><span class="trs-file-tree__chevron trs-file-tree__chevron--open"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">tresor</span></div>
+                <div class="trs-tree-row trs-file-tree__row trs-tree-row--active" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="theme.yaml" aria-selected="true" tabindex="0"><span class="trs-file-tree__guides"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span></div>
+                <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="2" data-tresor-depth="1" data-tresor-tree-row="assets" aria-expanded="true" tabindex="0"><span class="trs-file-tree__guides"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron trs-file-tree__chevron--open"><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--folder" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">assets</span><span class="trs-tree-row__count">2</span></div>
+                <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" data-tresor-depth="2" data-tresor-tree-row="search.svg" tabindex="0"><span class="trs-file-tree__guides"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-search"></use></svg><span class="trs-tree-row__label">search.svg</span></div>
+                <div class="trs-tree-row trs-file-tree__row" role="treeitem" aria-level="3" data-tresor-depth="2" data-tresor-tree-row="README.md" tabindex="0"><span class="trs-file-tree__guides"><span class="trs-file-tree__guide"></span><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">README.md</span></div>
+              </div>
+              <div class="trs-file-tree__footer"><span>main</span><span class="trs-file-tree__footer-spacer">5 entries</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="data-table" data-title="Data table" data-description="Weighted columns, selectable rows, and footer." hidden>
+          <div class="sb-frame sb-frame--wide">
+            <div class="trs-data-table" role="table" aria-label="Targets" data-tresor-component="table" data-tresor-handler="sbRow">
+              <div class="trs-data-table__row trs-data-table__row--head" role="row"><span class="trs-data-table__cell trs-data-table__cell--wide" role="columnheader">Target</span><span class="trs-data-table__cell" role="columnheader">Files</span><span class="trs-data-table__cell" role="columnheader">Components</span><span class="trs-data-table__cell trs-data-table__cell--num" role="columnheader">Size</span></div>
+              <div class="trs-data-table__row trs-data-table__row--selected trs-data-table__row--clickable" role="row" aria-selected="true" tabindex="0" data-tresor-row="htmx"><span class="trs-data-table__cell trs-data-table__cell--wide" role="cell">htmx</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">44</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">6.4 KB</span></div>
+              <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0" data-tresor-row="react"><span class="trs-data-table__cell trs-data-table__cell--wide" role="cell">react</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">57</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">22</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">9.2 KB</span></div>
+              <div class="trs-data-table__row trs-data-table__row--clickable" role="row" tabindex="0" data-tresor-row="gpui"><span class="trs-data-table__cell trs-data-table__cell--wide" role="cell">gpui</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">46</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">17</span><span class="trs-data-table__cell trs-data-table__cell--num" role="cell">9.7 KB</span></div>
+              <div class="trs-data-table__footer"><span>3 targets</span><span>107 files</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="pagination" data-title="Pagination" data-description="Page buttons, previous/next bounds, and page info." hidden>
+          <div class="sb-frame sb-frame--smw" style="height:52px">
+            <div class="trs-pagination" role="navigation" aria-label="Pagination" data-tresor-component="pagination" data-tresor-handler="sbPage" data-tresor-page-count="4">
+              <span data-tresor-page-info>Page 1 of 4</span>
+              <span class="trs-pagination__pages">
+                <button class="trs-pagination__nav" type="button" data-tresor-page="prev" disabled>Prev</button>
+                <button class="trs-pagination__page trs-pagination__page--active" type="button" data-tresor-page-number="1" aria-current="page">1</button>
+                <button class="trs-pagination__page" type="button" data-tresor-page-number="2">2</button>
+                <button class="trs-pagination__page" type="button" data-tresor-page-number="3">3</button>
+                <button class="trs-pagination__page" type="button" data-tresor-page-number="4">4</button>
+                <button class="trs-pagination__nav" type="button" data-tresor-page="next">Next</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="diagnostics" data-title="Diagnostics" data-description="Severity filters, counts, locations, sources, snippets, and row actions." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:320px">
+            <div class="trs-diagnostics" data-tresor-component="diagnostics" role="group" aria-label="Diagnostics">
+              <div class="trs-diagnostics__header"><span class="trs-diagnostics__heading"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg>Problems <span class="trs-diagnostics__count" data-tresor-diag-count>3</span></span><span class="trs-diagnostics__filters"><button class="trs-diagnostics__filter trs-diagnostics__filter--active" type="button" data-tresor-diag-filter="all">All 3</button><button class="trs-diagnostics__filter trs-diagnostics__filter--error" type="button" data-tresor-diag-filter="error">Errors 1</button><button class="trs-diagnostics__filter trs-diagnostics__filter--warning" type="button" data-tresor-diag-filter="warning">Warnings 1</button><button class="trs-diagnostics__filter trs-diagnostics__filter--info" type="button" data-tresor-diag-filter="info">Info 1</button></span></div>
+              <div class="trs-diagnostics__list">
+                <button class="trs-diagnostics__item trs-diagnostics__item--error" type="button" data-tresor-diag-severity="error" data-tresor-action="diagnostic" data-tresor-handler="sbDiagnostic"><span class="trs-diagnostics__severity">✕</span><span class="trs-diagnostics__body"><span class="trs-diagnostics__message">Unexpected token in color reference</span><span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">theme.yaml:10:24</span><span class="trs-diagnostics__source">tresor</span></span></span></button>
+                <button class="trs-diagnostics__item trs-diagnostics__item--warning" type="button" data-tresor-diag-severity="warning" data-tresor-action="diagnostic" data-tresor-handler="sbDiagnostic"><span class="trs-diagnostics__severity">!</span><span class="trs-diagnostics__body"><span class="trs-diagnostics__message">Unused semantic token</span><span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">theme.yaml:14:3</span><span class="trs-diagnostics__source">unused</span></span></span></button>
+                <button class="trs-diagnostics__item trs-diagnostics__item--info" type="button" data-tresor-diag-severity="info" data-tresor-action="diagnostic" data-tresor-handler="sbDiagnostic"><span class="trs-diagnostics__severity">i</span><span class="trs-diagnostics__body"><span class="trs-diagnostics__message">3 targets regenerated</span><span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">generated/</span><span class="trs-diagnostics__source">build</span></span></span></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="bar-chart" data-title="Bar chart" data-description="Apache ECharts bar chart with grid, value labels, hover, and click callbacks." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:360px"><div class="trs-chart" role="group" aria-label="Generated files chart" data-tresor-handler="sbChart" data-tresor-echart="bar" data-tresor-echart-data='{"title":"Generated files","subtitle":"six targets · theme.yaml","value":"311","labels":["htmx","svelte","react","native","expo","gpui"],"values":[44,58,55,54,54,46],"tones":["info","accent","success","warning","warning","danger"]}'></div></div>
+        </section>
+
+        <section class="sb-story" data-story="line-chart" data-title="Line / area chart" data-description="Apache ECharts smooth line with area fill, dashed grid, tooltip, and axis labels." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:360px"><div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart" data-tresor-handler="sbChart" data-tresor-echart="line" data-tresor-echart-data='{"title":"Generation duration","subtitle":"last 8 runs · ms","value":"122 ms","tone":"info","labels":["r1","r2","r3","r4","r5","r6","r7","r8"],"values":[180,165,150,158,140,134,126,122]}'></div></div>
+        </section>
+
+        <section class="sb-story" data-story="sparkline" data-title="Sparkline" data-description="Apache ECharts compact area sparkline with header value and hover tooltip." hidden>
+          <div class="sb-frame sb-frame--smw" style="height:220px"><div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline" data-tresor-handler="sbChart" data-tresor-echart="sparkline" data-tresor-echart-data='{"title":"generate all · last 12 runs","value":"122 ms","tone":"success","values":[180,165,172,150,158,142,148,132,140,126,134,122]}'></div></div>
+        </section>
+
+        <section class="sb-story" data-story="donut-chart" data-title="Donut chart" data-description="Apache ECharts donut with segment gaps, center label, legend, and click callbacks." hidden>
+          <div class="sb-frame sb-frame--md" style="height:340px"><div class="trs-donut" role="group" aria-label="Target share" data-tresor-handler="sbChart" data-tresor-echart="donut" data-tresor-echart-data='{"title":"Target share","subtitle":"files per target","centerValue":"6","centerLabel":"targets","segments":[{"name":"React","value":57,"tone":"primary"},{"name":"Svelte","value":61,"tone":"accent"},{"name":"GPUI","value":46,"tone":"success"},{"name":"HTMX","value":44,"tone":"info"},{"name":"Native","value":56,"tone":"warning"}]}'></div></div>
+        </section>
+
+        <section class="sb-story" data-story="heatmap" data-title="Heatmap" data-description="Apache ECharts heatmap with visualMap intensity legend and hover details." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:360px"><div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap" data-tresor-handler="sbChart" data-tresor-echart="heatmap" data-tresor-echart-data='{"title":"Target activity","subtitle":"regenerations · weekday","value":"42","tone":"success","x":["Mon","Tue","Wed","Thu","Fri"],"y":["htmx","svelte","react","gpui"],"values":[[4,2,3,5,4],[5,4,4,3,5],[3,4,5,4,3],[2,3,2,4,2]]}'></div></div>
+        </section>
+
+        <section class="sb-story" data-story="settings" data-title="Settings" data-description="Category navigation, search filter, UI/JSON mode, toggles, selects, inputs, and reset." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:460px">
+            <div class="trs-settings" role="group" aria-label="Settings" data-tresor-component="settings" data-tresor-handler="sbSettings">
+              <aside class="trs-settings__sidebar" aria-label="Settings categories">
+                <label class="trs-settings__search"><svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg><input class="trs-settings__search-input" type="search" placeholder="Search settings…" aria-label="Search settings" data-tresor-settings-search></label>
+                <div class="trs-settings__nav-group">
+                  <span class="trs-settings__nav-label">Core</span>
+                  <button class="trs-settings__nav-item trs-settings__nav-item--active" type="button" data-tresor-settings-category="editor">Editor <span class="trs-settings__nav-count">4</span></button>
+                  <button class="trs-settings__nav-item" type="button" data-tresor-settings-category="keymap">Keymap <span class="trs-settings__nav-count">2</span></button>
+                  <button class="trs-settings__nav-item" type="button" data-tresor-settings-category="diagnostics">Diagnostics <span class="trs-settings__nav-count">2</span></button>
+                </div>
+              </aside>
+              <div class="trs-settings__main">
+                <div class="trs-settings__header">
+                  <div class="trs-settings__heading"><span class="trs-settings__title">Editor</span><span class="trs-settings__subtitle">settings.json · workspace</span></div>
+                  <div class="trs-settings__mode"><button class="trs-settings__mode-item trs-settings__mode-item--active" type="button" data-tresor-settings-mode="ui">UI</button><button class="trs-settings__mode-item" type="button" data-tresor-settings-mode="json">JSON</button><button class="trs-settings__mode-item" type="button" data-tresor-reset-settings>Reset</button></div>
+                </div>
+                <div class="trs-settings__body" data-tresor-settings-body>
+                  <div class="trs-settings__section" data-tresor-settings-section="editor">
+                    <span class="trs-settings__section-title">Editor</span>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Format on save<span class="trs-settings__modified"></span></span><span class="trs-settings__row-desc">Run formatter on save.</span></span><span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Format on save" data-tresor-toggle data-tresor-handler="sbSettings"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span></div>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave</span><span class="trs-settings__row-desc">Save buffers automatically.</span></span><span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Autosave" data-tresor-select data-tresor-handler="sbSettings"><option>off</option><option selected>afterDelay</option><option>onFocusChange</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span></div>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave delay</span><span class="trs-settings__row-desc">Milliseconds before saving.</span></span><span class="trs-settings__control"><input class="trs-settings__input" type="text" value="1000" aria-label="Autosave delay" data-tresor-input data-tresor-handler="sbSettings"><span class="trs-settings__suffix">ms</span></span></div>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Tab size</span><span class="trs-settings__row-desc">Spaces per tab.</span></span><span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Tab size" data-tresor-select data-tresor-handler="sbSettings"><option>2</option><option selected>4</option><option>8</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span></div>
+                  </div>
+                  <div class="trs-settings__section" data-tresor-settings-section="keymap" hidden>
+                    <span class="trs-settings__section-title">Keymap</span>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Base keymap</span><span class="trs-settings__row-desc">Default preset.</span></span><span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Base keymap" data-tresor-select data-tresor-handler="sbSettings"><option selected>Zed</option><option>VSCode</option><option>JetBrains</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span></div>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Command palette</span><span class="trs-settings__row-desc">Global shortcut.</span></span><span class="trs-settings__control"><span class="trs-keycap">⌘</span><span class="trs-keycap">⇧</span><span class="trs-keycap">P</span></span></div>
+                  </div>
+                  <div class="trs-settings__section" data-tresor-settings-section="diagnostics" hidden>
+                    <span class="trs-settings__section-title">Diagnostics</span>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Inline diagnostics</span><span class="trs-settings__row-desc">Show problems inline.</span></span><span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Inline diagnostics" data-tresor-select data-tresor-handler="sbSettings"><option>off</option><option selected>on</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span></div>
+                    <div class="trs-settings__row"><span class="trs-settings__row-main"><span class="trs-settings__row-title">Debounce</span><span class="trs-settings__row-desc">Milliseconds to wait.</span></span><span class="trs-settings__control"><input class="trs-settings__input" type="text" value="250" aria-label="Debounce" data-tresor-input data-tresor-handler="sbSettings"><span class="trs-settings__suffix">ms</span></span></div>
+                  </div>
+                </div>
+                <div class="trs-settings__empty" data-tresor-settings-empty hidden>No settings in this section yet.</div>
+                <pre class="trs-settings__json" data-tresor-settings-json hidden>{
+  "editor": { "format_on_save": true, "autosave": "afterDelay", "tab_size": 4 },
+  "keymap": "Zed",
+  "diagnostics": { "inline": "on", "debounce_ms": 250 }
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-story" data-story="statusbar" data-title="Status bar" data-description="Compact status items with accents and dots." hidden>
+          <div class="sb-frame sb-frame--wide" style="height:44px">
+            <div class="trs-statusbar"><div class="trs-statusbar__group"><span class="trs-statusbar__item trs-statusbar__item--accent"><svg class="trs-icon" aria-hidden="true"><use href="#i-git-branch"></use></svg>main</span><span class="trs-statusbar__item"><span class="trs-statusbar__dot"></span>All checks passed</span><span class="trs-statusbar__item">flexbox only</span></div><div class="trs-statusbar__group"><span class="trs-statusbar__item">Ln 10, Col 24</span><span class="trs-statusbar__item">Spaces: 2</span><span class="trs-statusbar__item"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg>tresor</span></div></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sb-log" aria-live="polite">
+        <div class="sb-log-head"><span>Callback log · <span id="sb-log-count">0 events</span></span><button type="button" id="sb-log-clear">Clear</button></div>
+        <div class="sb-log-list" id="sb-log-list"><div class="sb-log-empty">Interact with the story to see callbacks.</div></div>
+      </div>
+    </main>
+  </div>
+
+  <script src="themes.js"></script>
+  <script src="theme-runtime.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <script src="charts.js"></script>
+  <script src="components.js"></script>
+  <script>
+    (() => {
+      const flavorButtons = Array.from(document.querySelectorAll("[data-flavor]"));
+      const runtime = window.TresorTheme || null;
+      const themeId = "{{.defaultThemeId}}";
+      const setFlavor = (flavor) => {
+        if (runtime) runtime.setTheme(themeId, flavor);
+        document.body.setAttribute("data-theme", flavor);
+        for (const button of flavorButtons) {
+          const active = button.dataset.flavor === flavor;
+          button.classList.toggle("is-active", active);
+          button.setAttribute("aria-pressed", active ? "true" : "false");
+        }
+        if (window.TresorCharts) window.TresorCharts.renderAll();
+      };
+      for (const button of flavorButtons) button.addEventListener("click", () => setFlavor(button.dataset.flavor));
+      const queryFlavor = new URLSearchParams(location.search).get("flavor");
+      setFlavor(queryFlavor && flavorButtons.some((b) => b.dataset.flavor === queryFlavor) ? queryFlavor : "mocha");
+
+      const stories = Array.from(document.querySelectorAll("[data-story]"));
+      const links = Array.from(document.querySelectorAll("[data-story-link]"));
+      const titleEl = document.getElementById("sb-title");
+      const descEl = document.getElementById("sb-description");
+      const showStory = (id) => {
+        const story = stories.find((item) => item.dataset.story === id) || stories[0];
+        if (!story) return;
+        stories.forEach((item) => { item.hidden = item !== story; });
+        links.forEach((link) => link.classList.toggle("is-active", link.dataset.storyLink === story.dataset.story));
+        if (titleEl) titleEl.textContent = story.dataset.title || story.dataset.story;
+        if (descEl) descEl.textContent = story.dataset.description || "";
+        if (window.TresorCharts) requestAnimationFrame(() => window.TresorCharts.renderAll());
+      };
+      for (const link of links) {
+        link.addEventListener("click", () => {
+          const id = link.dataset.storyLink;
+          history.replaceState(null, "", "#" + id);
+          showStory(id);
+        });
+      }
+      const search = document.getElementById("sb-search");
+      if (search) {
+        search.addEventListener("input", () => {
+          const query = search.value.trim().toLowerCase();
+          links.forEach((link) => {
+            const story = stories.find((item) => item.dataset.story === link.dataset.storyLink);
+            const haystack = ((story?.dataset.title || "") + " " + (story?.dataset.story || "") + " " + (story?.dataset.description || "")).toLowerCase();
+            link.hidden = Boolean(query) && haystack.indexOf(query) === -1;
+          });
+          document.querySelectorAll(".sb-group").forEach((group) => {
+            const any = Array.from(group.querySelectorAll("[data-story-link]")).some((link) => !link.hidden);
+            group.hidden = !any;
+          });
+        });
+      }
+
+      // Story-specific fuzzy finder controller
+      const fuzzy = document.querySelector('[data-tresor-component="fuzzy"]');
+      if (fuzzy) {
+        const input = fuzzy.querySelector("[data-tresor-fuzzy-input]");
+        const items = Array.from(fuzzy.querySelectorAll("[data-tresor-fuzzy-item]"));
+        const groups = Array.from(fuzzy.querySelectorAll(".trs-fuzzy-finder__group"));
+        const count = fuzzy.querySelector("[data-tresor-fuzzy-count]");
+        const subseq = (query, text) => {
+          const q = query.toLowerCase(), t = text.toLowerCase();
+          let qi = 0;
+          for (let ti = 0; ti < t.length && qi < q.length; ti++) if (t[ti] === q[qi]) qi++;
+          return qi === q.length;
+        };
+        const setActive = (target) => items.forEach((item) => {
+          const active = item === target;
+          item.classList.toggle("trs-fuzzy-finder__item--active", active);
+          item.setAttribute("aria-selected", active ? "true" : "false");
+        });
+        const filter = () => {
+          const query = input.value.trim();
+          let visible = 0;
+          items.forEach((item) => {
+            const name = item.dataset.tresorFuzzyItem || "";
+            const path = item.dataset.tresorFuzzyPath || "";
+            const show = !query || subseq(query, name) || subseq(query, path);
+            item.hidden = !show;
+            if (show) visible++;
+          });
+          groups.forEach((group) => {
+            let next = group.nextElementSibling, any = false;
+            while (next && !next.classList.contains("trs-fuzzy-finder__group")) {
+              if (next.classList.contains("trs-fuzzy-finder__item") && !next.hidden) any = true;
+              next = next.nextElementSibling;
+            }
+            group.hidden = !any;
+          });
+          const first = items.find((item) => !item.hidden);
+          if (first) setActive(first);
+          if (count) count.textContent = visible + (visible === 1 ? " result" : " results");
+        };
+        input.addEventListener("input", filter);
+        input.addEventListener("keydown", (event) => {
+          const visible = items.filter((item) => !item.hidden);
+          if (!visible.length) return;
+          const current = visible.findIndex((item) => item.classList.contains("trs-fuzzy-finder__item--active"));
+          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            const next = event.key === "ArrowDown" ? (current + 1) % visible.length : (current - 1 + visible.length) % visible.length;
+            setActive(visible[next]);
+          } else if (event.key === "Enter") {
+            event.preventDefault();
+            const selected = visible[current >= 0 ? current : 0];
+            window.tresorInvoke && window.tresorInvoke("sbFuzzy", { value: selected.dataset.tresorFuzzyItem });
+          } else if (event.key === "Escape") {
+            input.value = "";
+            filter();
+          }
+        });
+        items.forEach((item) => item.addEventListener("click", () => {
+          setActive(item);
+          window.tresorInvoke && window.tresorInvoke("sbFuzzy", { value: item.dataset.tresorFuzzyItem });
+        }));
+      }
+
+      // Story-specific diagnostics filter
+      const diag = document.querySelector('[data-tresor-component="diagnostics"]');
+      if (diag) {
+        const filterButtons = Array.from(diag.querySelectorAll("[data-tresor-diag-filter]"));
+        const diagItems = Array.from(diag.querySelectorAll("[data-tresor-diag-severity]"));
+        const diagCount = diag.querySelector("[data-tresor-diag-count]");
+        filterButtons.forEach((button) => button.addEventListener("click", () => {
+          const selected = button.dataset.tresorDiagFilter || "all";
+          let visible = 0;
+          diagItems.forEach((item) => {
+            const show = selected === "all" || item.dataset.tresorDiagSeverity === selected;
+            item.hidden = !show;
+            if (show) visible++;
+          });
+          filterButtons.forEach((other) => other.classList.toggle("trs-diagnostics__filter--active", other === button));
+          if (diagCount) diagCount.textContent = String(visible);
+          window.tresorInvoke && window.tresorInvoke("sbDiagnosticFilter", { severity: selected, visible });
+        }));
+      }
+
+      const logList = document.getElementById("sb-log-list");
+      const logCount = document.getElementById("sb-log-count");
+      const logClear = document.getElementById("sb-log-clear");
+      const entries = [];
+      const renderLog = () => {
+        if (!logList) return;
+        logList.innerHTML = "";
+        if (!entries.length) {
+          const empty = document.createElement("div");
+          empty.className = "sb-log-empty";
+          empty.textContent = "Interact with the story to see callbacks.";
+          logList.appendChild(empty);
+        } else {
+          entries.slice().reverse().forEach((entry) => {
+            const row = document.createElement("div");
+            row.className = "sb-log-entry";
+            const name = document.createElement("code");
+            name.textContent = (entry.handled === false ? "missing:" : "") + entry.name;
+            const payload = document.createElement("span");
+            let text = "";
+            try { text = JSON.stringify(entry.payload); } catch (error) { text = String(entry.payload); }
+            payload.textContent = text && text.length > 160 ? text.slice(0, 157) + "…" : (text || "");
+            row.append(name, payload);
+            logList.appendChild(row);
+          });
+        }
+        if (logCount) logCount.textContent = entries.length + (entries.length === 1 ? " event" : " events");
+      };
+      const handlers = {
+        sbAction: (p) => p, sbInput: (p) => p, sbToggle: (p) => p, sbSelect: (p) => p, sbSlider: (p) => p,
+        sbSegment: (p) => p, sbRadio: (p) => p, sbTab: (p) => p, sbTabClose: (p) => p, sbPalette: (p) => p,
+        sbBuffer: (p) => p, sbTree: (p) => p, sbRow: (p) => p, sbPage: (p) => p, sbModal: (p) => p,
+        sbPopover: (p) => p, sbTooltip: (p) => p, sbDisclosure: (p) => p, sbMenu: (p) => p,
+        sbSettings: (p) => p, sbSettingsReset: (p) => p, sbDiagnostic: (p) => p, sbDiagnosticFilter: (p) => p,
+        sbChart: (p) => p, sbFuzzy: (p) => p, sbDismiss: (p) => p
+      };
+      if (window.TresorComponents) {
+        const controller = window.TresorComponents.mount(document, {
+          handlers,
+          onEvent: (entry) => {
+            if (entry.kind === "callback" || entry.kind === "error") {
+              entries.push(entry);
+              if (entries.length > 80) entries.shift();
+              renderLog();
+            }
+          },
+          onError: (error) => {
+            entries.push({ kind: "error", name: "callbackError", message: String(error) });
+            renderLog();
+          }
+        });
+        window.tresorInvoke = controller.invoke;
+        if (logClear) logClear.addEventListener("click", () => { entries.length = 0; renderLog(); });
+      }
+      renderLog();
+      const initial = (location.hash || "#button").slice(1);
+      showStory(stories.some((item) => item.dataset.story === initial) ? initial : "button");
+    })();
+  </script>
+</body>
+</html>
+{{end}}

@@ -333,6 +333,15 @@ Charts use platform-specific libraries instead of hand-drawn primitives:
 
 Bar, line/area, sparkline, donut, and heatmap components keep their existing props and token styling while delegating rendering and interaction to these libraries. HTMX fallback markup stays in place if ECharts fails to load.
 
+### Storybook mode
+
+The HTMX target also generates `storybook.html` (linked from the full example). Each component has an independent story with its own preview frame, description, working controls, and callback log:
+
+- Hash routing (`storybook.html#bar-chart`, `#tabs`, `#settings`, …) and searchable story sidebar.
+- Flavor switcher and ECharts charts update live with the active theme.
+- Standalone stories for controls, forms, feedback, navigation, overlays, data, charts, settings, and status bar.
+- Reuses `theme-runtime.js`, `charts.js`, `components.js`, and the shared callback handler pattern.
+
 ### Component runtime and callbacks
 
 HTMX and plain web targets add `components.js`, exposing `window.TresorComponents`. Mount it with a handler map of user functions:

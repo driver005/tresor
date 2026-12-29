@@ -113,6 +113,17 @@
       });
     }
 
+    function setTabPanel(tabs, value, show) {
+      if (!tabs) return;
+      var pane = tabs.parentElement ? tabs.parentElement.querySelector("[data-tresor-tab-panels]") : null;
+      if (!pane) pane = document.querySelector("[data-tresor-tab-panels]");
+      if (!pane) return;
+      pane.querySelectorAll("[data-tresor-tab-panel]").forEach(function (panel) {
+        var match = panel.getAttribute("data-tresor-tab-panel") === value;
+        panel.hidden = show ? !match : true;
+      });
+    }
+
     function setTreeExpanded(row, expanded) {
       if (!row || !row.hasAttribute("aria-expanded")) return;
       row.setAttribute("aria-expanded", expanded ? "true" : "false");
@@ -227,15 +238,19 @@
         if (event.target.closest && event.target.closest(".trs-tab__close")) {
           var closingValue = element.getAttribute("data-tresor-tab") || "";
           var neighbor = element.nextElementSibling || element.previousElementSibling;
+          setTabPanel(tabs, closingValue, false);
           element.remove();
           if (neighbor && neighbor.hasAttribute("data-tresor-tab")) {
             setActive(tabs, "[data-tresor-tab]", neighbor, "data-tresor-value");
+            setTabPanel(tabs, neighbor.getAttribute("data-tresor-tab") || "", true);
           }
           call(handlerName(tabs, "tabClose"), { value: closingValue }, tabs);
           return;
         }
+        var tabValue = element.getAttribute("data-tresor-tab") || element.textContent.trim();
         setActive(tabs, "[data-tresor-tab]", element, "data-tresor-value");
-        call(handlerName(tabs, "tabChange"), { value: element.getAttribute("data-tresor-tab") || element.textContent.trim(), payload: datasetPayload(element) }, element);
+        setTabPanel(tabs, tabValue, true);
+        call(handlerName(tabs, "tabChange"), { value: tabValue, payload: datasetPayload(element) }, element);
         return;
       }
       if (element.hasAttribute("data-tresor-segment")) {

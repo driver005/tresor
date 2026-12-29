@@ -47,6 +47,10 @@ func (h htmxTarget) generateBatch(themes []theme, defaultId string) ([]outputFil
 	if err != nil {
 		return nil, err
 	}
+	storybook, err := renderer.render("storybook", htmxPageData{themeName: defaultTheme.name, iconSprite: sprite, defaultThemeId: batch.defaultId}.view())
+	if err != nil {
+		return nil, err
+	}
 	runtimeJS, err := renderer.render("theme_runtime_js", nil)
 	if err != nil {
 		return nil, err
@@ -66,6 +70,7 @@ func (h htmxTarget) generateBatch(themes []theme, defaultId string) ([]outputFil
 	files := []outputFile{
 		{path: "styles.css", content: c.bytes(css)},
 		{path: "examples.html", content: c.bytes(page)},
+		{path: "storybook.html", content: c.bytes(c.header("html") + storybook)},
 		{path: "theme-runtime.js", content: c.bytes(runtimeJS)},
 		{path: "themes.js", content: c.bytes(themesJS)},
 		{path: "components.js", content: c.bytes(componentsJS)},

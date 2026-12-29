@@ -345,6 +345,7 @@
       <a href="#suite">Suite</a>
       <a href="#settings">Settings</a>
       <a href="#primitives">Primitives</a>
+      <a href="storybook.html">Storybook</a>
     </nav>
     <div class="demo-flavors" role="group" aria-label="Catppuccin flavor">
       <button class="demo-flavor" type="button" data-flavor="latte" aria-pressed="false">Latte</button>
@@ -412,11 +413,11 @@
               <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="theme.ts"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>theme.ts<span class="trs-tab__close" aria-hidden="true">×</span></button>
               <button class="trs-tab" type="button" role="tab" aria-selected="false" data-tresor-tab="Button.tsx"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-code"></use></svg>Button.tsx<span class="trs-tab__close" aria-hidden="true">×</span></button>
             </div>
-            <div class="trs-breadcrumbs" aria-label="Breadcrumb">
+            <div class="trs-breadcrumbs" aria-label="Breadcrumb" data-tresor-breadcrumb>
               <span>{{.themeName}}</span><span>/</span><span>theme.yaml</span><span>/</span><span>semanticColors</span>
             </div>
-            <div class="trs-editor-pane">
-              <div class="trs-code" role="region" aria-label="theme.yaml code preview" tabindex="0">
+            <div class="trs-editor-pane" data-tresor-tab-panels>
+<div class="trs-code" role="region" aria-label="theme.yaml code preview" tabindex="0" data-tresor-tab-panel="theme.yaml">
                 <div data-tresor-code-line="1" class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text"><span class="trs-syn-key">schema</span>: <span class="trs-syn-num">1</span></span></div>
                 <div data-tresor-code-line="2" class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text"><span class="trs-syn-key">name</span>: <span class="trs-syn-string">{{.themeName}}</span></span></div>
                 <div data-tresor-code-line="3" class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text"></span></div>
@@ -438,6 +439,45 @@
                 <div data-tresor-code-line="19" class="trs-code__line"><span class="trs-code__num">19</span><span class="trs-code__text"><span class="trs-syn-key">motion</span>:</span></div>
                 <div data-tresor-code-line="20" class="trs-code__line"><span class="trs-code__num">20</span><span class="trs-code__text">  <span class="trs-syn-key">durations</span>:</span></div>
                 <div data-tresor-code-line="21" class="trs-code__line"><span class="trs-code__num">21</span><span class="trs-code__text">    <span class="trs-syn-key">fast</span>: <span class="trs-syn-num">90</span></span></div>
+              <div class="trs-code" role="region" aria-label="styles.css code preview" tabindex="0" data-tresor-tab-panel="styles.css" hidden>
+                <div data-tresor-code-line="1" class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text">/* generated design tokens */</span></div>
+                <div data-tresor-code-line="2" class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text">:root {</span></div>
+                <div data-tresor-code-line="3" class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text">  --trs-color-primary: #89b4fa;</span></div>
+                <div data-tresor-code-line="4" class="trs-code__line"><span class="trs-code__num">4</span><span class="trs-code__text">  --trs-radius-md: 6px;</span></div>
+                <div data-tresor-code-line="5" class="trs-code__line"><span class="trs-code__num">5</span><span class="trs-code__text">}</span></div>
+                <div data-tresor-code-line="6" class="trs-code__line"><span class="trs-code__num">6</span><span class="trs-code__text">.trs-button {</span></div>
+                <div data-tresor-code-line="7" class="trs-code__line"><span class="trs-code__num">7</span><span class="trs-code__text">  display: flex;</span></div>
+                <div data-tresor-code-line="8" class="trs-code__line"><span class="trs-code__num">8</span><span class="trs-code__text">  width: 100%;</span></div>
+                <div data-tresor-code-line="9" class="trs-code__line"><span class="trs-code__num">9</span><span class="trs-code__text">  height: 100%;</span></div>
+                <div data-tresor-code-line="10" class="trs-code__line"><span class="trs-code__num">10</span><span class="trs-code__text">  border-radius: var(--trs-radius-full);</span></div>
+                <div data-tresor-code-line="11" class="trs-code__line"><span class="trs-code__num">11</span><span class="trs-code__text">}</span></div>
+                <div data-tresor-code-line="12" class="trs-code__line"><span class="trs-code__num">12</span><span class="trs-code__text">/* variants switch at runtime */</span></div>
+              </div>
+              <div class="trs-code" role="region" aria-label="theme.ts code preview" tabindex="0" data-tresor-tab-panel="theme.ts" hidden>
+                <div data-tresor-code-line="1" class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text">// generated runtime theme pack</span></div>
+                <div data-tresor-code-line="2" class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text">export const defaultThemeId = "tresor";</span></div>
+                <div data-tresor-code-line="3" class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text">export const defaultThemePacks: ThemePack[] = [</span></div>
+                <div data-tresor-code-line="4" class="trs-code__line"><span class="trs-code__num">4</span><span class="trs-code__text">  {</span></div>
+                <div data-tresor-code-line="5" class="trs-code__line"><span class="trs-code__num">5</span><span class="trs-code__text">    id: "tresor",</span></div>
+                <div data-tresor-code-line="6" class="trs-code__line"><span class="trs-code__num">6</span><span class="trs-code__text">    name: "tresor",</span></div>
+                <div data-tresor-code-line="7" class="trs-code__line"><span class="trs-code__num">7</span><span class="trs-code__text">    variants: {</span></div>
+                <div data-tresor-code-line="8" class="trs-code__line"><span class="trs-code__num">8</span><span class="trs-code__text">      latte: { scheme: "light", default: true },</span></div>
+                <div data-tresor-code-line="9" class="trs-code__line"><span class="trs-code__num">9</span><span class="trs-code__text">      mocha: { scheme: "dark", default: true },</span></div>
+                <div data-tresor-code-line="10" class="trs-code__line"><span class="trs-code__num">10</span><span class="trs-code__text">    },</span></div>
+                <div data-tresor-code-line="11" class="trs-code__line"><span class="trs-code__num">11</span><span class="trs-code__text">  },</span></div>
+                <div data-tresor-code-line="12" class="trs-code__line"><span class="trs-code__num">12</span><span class="trs-code__text">];</span></div>
+              </div>
+              <div class="trs-code" role="region" aria-label="Button.tsx code preview" tabindex="0" data-tresor-tab-panel="Button.tsx" hidden>
+                <div data-tresor-code-line="1" class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text">export const Button = forwardRef&lt;HTMLButtonElement, ButtonProps&gt;(</span></div>
+                <div data-tresor-code-line="2" class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text">  function Button({ variant = "primary", size = "md", ...rest }, ref) {</span></div>
+                <div data-tresor-code-line="3" class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text">    const classes = [</span></div>
+                <div data-tresor-code-line="4" class="trs-code__line"><span class="trs-code__num">4</span><span class="trs-code__text">      "trs-button",</span></div>
+                <div data-tresor-code-line="5" class="trs-code__line"><span class="trs-code__num">5</span><span class="trs-code__text">      "trs-button--" + variant,</span></div>
+                <div data-tresor-code-line="6" class="trs-code__line"><span class="trs-code__num">6</span><span class="trs-code__text">      "trs-button--" + size,</span></div>
+                <div data-tresor-code-line="7" class="trs-code__line"><span class="trs-code__num">7</span><span class="trs-code__text">    ].join(" ");</span></div>
+                <div data-tresor-code-line="8" class="trs-code__line"><span class="trs-code__num">8</span><span class="trs-code__text">    return &lt;button ref={ref} className={classes} {...rest} /&gt;;</span></div>
+                <div data-tresor-code-line="9" class="trs-code__line"><span class="trs-code__num">9</span><span class="trs-code__text">  },</span></div>
+                <div data-tresor-code-line="10" class="trs-code__line"><span class="trs-code__num">10</span><span class="trs-code__text">);</span></div>
               </div>
             </div>
           </section>
@@ -482,8 +522,8 @@
               <div class="trs-notice" data-tresor-dismissable>
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
                 <div class="trs-notice__body">
-                  <span class="trs-notice__title">Theme regenerated</span>
-                  <span class="trs-notice__text">All targets rebuilt from theme.yaml.</span>
+                  <span class="trs-notice__title" id="demo-notice-title">Theme regenerated</span>
+                  <span class="trs-notice__text" id="demo-notice-text">All targets rebuilt from theme.yaml.</span>
                 </div>
                 <span class="demo-badge-cell"><span class="trs-badge trs-badge--accent trs-badge--sm">6</span></span>
               
@@ -496,7 +536,7 @@
         <div class="trs-statusbar">
           <div class="trs-statusbar__group">
             <span class="trs-statusbar__item trs-statusbar__item--accent"><svg class="trs-icon" aria-hidden="true"><use href="#i-git-branch"></use></svg>main</span>
-            <span class="trs-statusbar__item"><svg class="trs-icon" aria-hidden="true"><use href="#i-check"></use></svg>All checks passed</span>
+            <span class="trs-statusbar__item" id="demo-status-message"><svg class="trs-icon" aria-hidden="true"><use href="#i-check"></use></svg>All checks passed</span>
             <span class="trs-statusbar__item"><svg class="trs-icon" aria-hidden="true"><use href="#i-layout-panel-left"></use></svg>flexbox only</span>
           </div>
           <div class="trs-statusbar__group">
@@ -1546,39 +1586,140 @@
         }
         if (logCount) logCount.textContent = entries.length + (entries.length === 1 ? " event" : " events");
       };
+      const setNotice = (title, text) => {
+        const titleEl = document.getElementById("demo-notice-title");
+        const textEl = document.getElementById("demo-notice-text");
+        if (titleEl) titleEl.textContent = title;
+        if (textEl) textEl.textContent = text;
+      };
+      const activateTab = (name) => {
+        const tab = Array.from(document.querySelectorAll("[data-tresor-tab]")).find((el) => el.getAttribute("data-tresor-tab") === name);
+        if (tab) { tab.click(); return true; }
+        return false;
+      };
+      const activateBuffer = (name) => {
+        const item = Array.from(document.querySelectorAll("[data-tresor-buffer-item]")).find((el) => el.getAttribute("data-tresor-buffer-item") === name);
+        if (item) { item.click(); return true; }
+        return false;
+      };
       const handlers = {
-        buttonAction: (payload) => payload,
-        inputChange: (payload) => payload,
-        toggleChange: (payload) => payload,
-        selectChange: (payload) => payload,
-        sliderChange: (payload) => payload,
-        segmentedChange: (payload) => payload,
-        radioChange: (payload) => payload,
-        tabChange: (payload) => payload,
-        tabClose: (payload) => payload,
-        sideTreeSelect: (payload) => payload,
-        codeLineSelect: (payload) => payload,
-        paletteSelect: (payload) => payload,
-        bufferSelect: (payload) => payload,
-        treeSelect: (payload) => payload,
-        treeAction: (payload) => payload,
-        chartSelect: (payload) => payload,
-        rowSelect: (payload) => payload,
-        pageChange: (payload) => payload,
-        modalChange: (payload) => payload,
-        toolbarAction: (payload) => payload,
-        menuAction: (payload) => payload,
-        iconButton: (payload) => payload,
-        settingsChange: (payload) => payload,
-        settingsReset: (payload) => payload,
-        diagnosticSelect: (payload) => payload,
-        diagnosticFilter: (payload) => payload,
-        themeChange: (payload) => payload,
-        fuzzySelect: (payload) => payload,
-        popoverToggle: (payload) => payload,
-        tooltipToggle: (payload) => payload,
-        disclosureToggle: (payload) => payload,
-        dismiss: (payload) => payload
+        buttonAction: (event) => {
+          const action = event && event.action ? event.action : "action";
+          const messages = {
+            generate: ["Theme regenerated", "All six targets rebuilt from theme.yaml."],
+            preview: ["Preview ready", "Review generated output before writing."],
+            cancel: ["Cancelled", "No files were changed."],
+            delete: ["Deleted", "Selected buffer removed from workspace."]
+          };
+          const message = messages[action] || ["Action", "Triggered " + action + "."];
+          setNotice(message[0], message[1]);
+          return action;
+        },
+        inputChange: (payload) => { if (payload && payload.name) setNotice("Input changed", payload.name + ": " + payload.value); return payload; },
+        toggleChange: (payload) => { if (payload && payload.name) setNotice("Toggle changed", payload.name + ": " + (payload.checked ? "on" : "off")); return payload; },
+        selectChange: (payload) => { setNotice("Selection changed", (payload.name || "value") + ": " + payload.value); return payload; },
+        sliderChange: (payload) => { setNotice("Slider changed", "Value: " + payload.value + (payload.suffix || "")); return payload; },
+        segmentedChange: (payload) => { setNotice("Density changed", "Mode: " + payload.value); return payload; },
+        radioChange: (payload) => { setNotice("Radio changed", "Mode: " + payload.value); return payload; },
+        tabChange: (payload) => {
+          const value = payload ? payload.value : "";
+          const breadcrumb = document.querySelector("[data-tresor-breadcrumb]");
+          if (breadcrumb) breadcrumb.textContent = "tresor / " + value;
+          const buf = Array.from(document.querySelectorAll(".trs-buffer-list__item")).find((el) => el.getAttribute("data-tresor-buffer-item") === value);
+          if (buf) {
+            document.querySelectorAll(".trs-buffer-list__item").forEach((el) => {
+              const selected = el === buf;
+              el.classList.toggle("trs-buffer-list__item--active", selected);
+              el.setAttribute("aria-selected", selected ? "true" : "false");
+            });
+          }
+          setNotice("Tab opened", value);
+          return value;
+        },
+        tabClose: (payload) => {
+          const value = payload ? payload.value : "";
+          const buf = Array.from(document.querySelectorAll(".trs-buffer-list__item")).find((el) => el.getAttribute("data-tresor-buffer-item") === value);
+          if (buf) buf.hidden = true;
+          setNotice("Tab closed", value);
+          return value;
+        },
+        sideTreeSelect: (payload) => {
+          const value = payload ? payload.value : "";
+          if (!activateTab(value)) activateBuffer(value);
+          setNotice("Project item", value);
+          return value;
+        },
+        codeLineSelect: (payload) => { setNotice("Line selected", "Line " + payload.line); return payload; },
+        paletteSelect: (payload) => {
+          const value = payload ? payload.value : "";
+          if (value === "Switch color mode") {
+            const buttons = Array.from(document.querySelectorAll("[data-flavor]"));
+            const current = buttons.findIndex((button) => button.classList.contains("is-active"));
+            const next = buttons[(current + 1) % buttons.length];
+            if (next) next.click();
+            setNotice("Color mode changed", "Switched to " + (next ? next.dataset.flavor : "next flavor"));
+          } else if (value === "Open theme.yaml") {
+            activateTab("theme.yaml");
+          } else if (value === "Generate design system") {
+            setNotice("Theme regenerated", "Palette command executed.");
+          } else {
+            setNotice("Command ran", value);
+          }
+          return value;
+        },
+        bufferSelect: (payload) => {
+          const name = payload ? payload.name : "";
+          if (!activateTab(name)) setNotice("Buffer selected", name);
+          return name;
+        },
+        treeSelect: (payload) => {
+          const name = payload ? payload.name : "";
+          if (!payload.directory) activateTab(name);
+          setNotice(payload.directory ? "Folder selected" : "File selected", name);
+          return name;
+        },
+        treeAction: (payload) => {
+          const labels = { new: ["File created", "new-file.txt added to project."], collapse: ["Folders collapsed", "All directories closed."], refresh: ["Files refreshed", "Project tree rescanned."] };
+          const message = labels[payload.action] || ["Tree action", payload.action];
+          setNotice(message[0], message[1]);
+          return payload.action;
+        },
+        chartSelect: (payload) => { setNotice("Chart selected", (payload.name || payload.chart || "value") + (payload.value !== undefined ? " · " + payload.value : "")); return payload; },
+        rowSelect: (payload) => { setNotice("Target selected", "Target: " + payload.id); return payload; },
+        pageChange: (payload) => { setNotice("Page changed", "Page " + payload.page + " of " + payload.pageCount); return payload; },
+        modalChange: (payload) => { setNotice(payload.open ? "Dialog opened" : "Dialog closed", payload.open ? "Regenerate targets dialog is open." : "Returned to editor."); return payload; },
+        toolbarAction: (payload) => {
+          const action = payload && payload.action ? payload.action : "toolbar";
+          const info = payload && payload.payload ? payload.payload : {};
+          const value = info.tresorToolbarValue || action;
+          setNotice("Toolbar action", value);
+          return value;
+        },
+        menuAction: (payload) => {
+          const menu = payload && payload.payload ? (payload.payload.tresorMenu || payload.payload.menu || "item") : "item";
+          setNotice("Menu action", menu);
+          return menu;
+        },
+        iconButton: (payload) => { setNotice("Icon button", payload.action || "clicked"); return payload; },
+        settingsChange: (payload) => {
+          const data = payload && payload.payload ? payload.payload : payload;
+          setNotice("Setting updated", data && data.name ? data.name + ": " + (data.value !== undefined ? data.value : data.checked) : JSON.stringify(data));
+          return data;
+        },
+        settingsReset: () => { setNotice("Settings reset", "Restored workspace defaults."); return true; },
+        diagnosticSelect: (payload) => { setNotice("Diagnostic selected", (payload.action || "problem") + " selected."); return payload; },
+        diagnosticFilter: (payload) => { setNotice("Diagnostics filtered", payload.severity + " · " + payload.visible + " shown"); return payload; },
+        themeChange: (payload) => { setNotice("Theme switched", payload.themeId + " / " + payload.flavor); return payload; },
+        fuzzySelect: (payload) => {
+          const name = payload ? payload.name : "";
+          if (!activateTab(name)) activateBuffer(name);
+          setNotice("Quick open", name);
+          return name;
+        },
+        popoverToggle: (payload) => { setNotice(payload.open ? "Popover opened" : "Popover closed", "Keyboard hints"); return payload; },
+        tooltipToggle: (payload) => { setNotice("Tooltip toggled", payload.open ? "Tooltip visible." : "Tooltip hidden."); return payload; },
+        disclosureToggle: () => { setNotice("Disclosure toggled", "Keybindings section changed."); return true; },
+        dismiss: () => { setNotice("Notice dismissed", "Notification hidden."); return true; }
       };
       if (window.TresorComponents) {
         const controller = window.TresorComponents.mount(document, {

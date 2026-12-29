@@ -343,7 +343,7 @@ func (s *testSuite) targetOutputs() {
 		}
 	}
 	required := map[string][]string{
-		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "components.js", "charts.js", "themes.json", "themes/tresor.json"},
+		"htmx":         {"styles.css", "examples.html", "storybook.html", "theme-runtime.js", "themes.js", "components.js", "charts.js", "themes.json", "themes/tresor.json"},
 		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "themes.ts", "theme-runtime.ts", "ThemeProvider.tsx", "themes.json", "themes/tresor.json", "index.ts"},
 		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "Toggle.svelte", "Checkbox.svelte", "Select.svelte", "Textarea.svelte", "Slider.svelte", "SegmentedControl.svelte", "Tabs.svelte", "Modal.svelte", "Popover.svelte", "chart-options.ts", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
 		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
@@ -402,8 +402,14 @@ func (s *testSuite) targetOutputs() {
 			s.t.Errorf("htmx/components.js is missing %q", marker)
 		}
 	}
+	storybook := s.filesFor(htmxItem)["storybook.html"]
+	for _, marker := range []string{`data-story="button"`, `data-story="bar-chart"`, `data-story="settings"`, `id="sb-log-list"`, `src="components.js"`, `src="charts.js"`} {
+		if !strings.Contains(storybook, marker) {
+			s.t.Errorf("htmx/storybook.html is missing marker %q", marker)
+		}
+	}
 	examples := s.filesFor(htmxItem)["examples.html"]
-	for _, marker := range []string{`data-tresor-component="settings"`, `data-tresor-component="table"`, `data-tresor-component="file-tree"`, `data-tresor-palette-item`, `data-tresor-buffer-item`, `demo-callback-log`, `src="components.js"`} {
+	for _, marker := range []string{`data-tresor-component="settings"`, `data-tresor-component="table"`, `data-tresor-component="file-tree"`, `data-tresor-palette-item`, `data-tresor-buffer-item`, `demo-callback-log`, `src="components.js"`, `storybook.html`} {
 		if !strings.Contains(examples, marker) {
 			s.t.Errorf("htmx/examples.html is missing interactive marker %q", marker)
 		}

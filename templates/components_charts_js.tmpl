@@ -352,7 +352,12 @@
       });
       var resize = function () { chart.resize(); };
       global.addEventListener("resize", resize);
-      charts.push({ chart: chart, resize: resize });
+      var observer = null;
+      if (global.ResizeObserver) {
+        observer = new global.ResizeObserver(function () { chart.resize(); });
+        observer.observe(mount);
+      }
+      charts.push({ chart: chart, resize: resize, observer: observer });
     });
   }
 
