@@ -672,7 +672,9 @@ export function FileTree({
 }
 {{end}}
 
-{{define "react_charts"}}import type { CSSProperties, HTMLAttributes } from "react";
+{{define "react_charts"}}import ReactECharts from "echarts-for-react";
+import type { EChartsOption } from "echarts";
+import { useTheme } from "./ThemeProvider";
 
 export type ChartTone = "primary" | "accent" | "success" | "warning" | "danger" | "info";
 
@@ -698,38 +700,42 @@ export interface HeatmapRow {
   values: Array<number | null>;
 }
 
-export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface BarChartProps {
   title: string;
   meta?: string;
   value?: string;
   bars: ChartBar[];
+  className?: string;
 }
 
-export interface SparklineProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface SparklineProps {
   title: string;
   value?: string;
   values: number[];
   tone?: ChartTone;
+  className?: string;
 }
 
-export interface LineChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface LineChartProps {
   title: string;
   meta?: string;
   value?: string;
   points: ChartPoint[];
   area?: boolean;
   tone?: ChartTone;
+  className?: string;
 }
 
-export interface DonutChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface DonutChartProps {
   title: string;
   meta?: string;
   segments: ChartSegment[];
   centerValue?: string;
   centerLabel?: string;
+  className?: string;
 }
 
-export interface HeatmapProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+export interface HeatmapProps {
   title: string;
   meta?: string;
   value?: string;
@@ -737,314 +743,331 @@ export interface HeatmapProps extends Omit<HTMLAttributes<HTMLDivElement>, "titl
   rows: HeatmapRow[];
   tone?: ChartTone;
   max?: number;
+  className?: string;
 }
 
-function toneClass(base: string, tone: ChartTone | undefined): string {
-  return base + (tone && tone !== "primary" ? " " + base + "--" + tone : "");
+interface ChartTheme {
+  colors: Record<string, string>;
+  sans: string;
+  mono: string;
 }
 
-function toneVar(tone: ChartTone | undefined): string {
-  switch (tone) {
-    case "accent":
-      return "var(--trs-color-accent)";
-    case "success":
-      return "var(--trs-color-success)";
-    case "warning":
-      return "var(--trs-color-warning)";
-    case "danger":
-      return "var(--trs-color-danger)";
-    case "info":
-      return "var(--trs-color-info)";
-    default:
-      return "var(--trs-color-primary)";
-  }
+function toneColor(theme: ChartTheme, tone: ChartTone | undefined): string {
+  return theme.colors[tone ?? "primary"] ?? theme.colors.primary ?? "#89b4fa";
 }
 
-function percent(value: number, max: number): number {
-  if (max <= 0 || value <= 0) return 0;
-  return Math.max(3, Math.min(100, Math.round((value / max) * 1000) / 10));
+function alpha(color: string, opacity: number): string {
+  const match = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!match) return color;
+  const value = parseInt(match[1], 16);
+  return "rgba(" + ((value >> 16) & 255) + "," + ((value >> 8) & 255) + "," + (value & 255) + "," + opacity + ")";
 }
 
-function sparkPercent(value: number, min: number, max: number): number {
-  if (max <= min) return 60;
-  return Math.max(15, Math.min(100, Math.round((15 + ((value - min) / (max - min)) * 85) * 10) / 10));
-}
-
-function chartHead(title: string, meta?: string, value?: string, className = "trs-chart__head") {
-  return (
-    <div className={className}>
-      <div className="trs-chart__titles">
-        <span className={className === "trs-chart__head" ? "trs-chart__title" : "trs-donut__title"}>
-          {title}
-        </span>
-        {meta ? (
-          <span className={className === "trs-chart__head" ? "trs-chart__meta" : "trs-donut__meta"}>
-            {meta}
-          </span>
-        ) : null}
-      </div>
-      {value ? (
-        <span className={className === "trs-chart__head" ? "trs-chart__value" : "trs-donut__title"}>
-          {value}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
-export function BarChart({ title, meta, value, bars, className, ...rest }: BarChartProps) {
-  const max = bars.reduce((top, bar) => Math.max(top, bar.value), 0);
-  const summary = bars.map((bar) => bar.label + " " + bar.value).join(", ");
-  return (
-    <div
-      className={["trs-chart", className].filter(Boolean).join(" ")}
-      role="group"
-      aria-label={title}
-      {...rest}
-    >
-      {chartHead(title, meta, value)}
-      <div className="trs-chart__plot" role="img" aria-label={title + ": " + summary}>
-        {bars.map((bar, index) => {
-          const barStyle: CSSProperties = { height: percent(bar.value, max) + "%" };
-          return (
-            <div key={bar.label + "-" + index} className="trs-chart__col" title={bar.label + ": " + bar.value}>
-              <span className="trs-chart__bar-value">{bar.value}</span>
-              <div className="trs-chart__bar-track">
-                <span className={toneClass("trs-chart__bar", bar.tone)} style={barStyle} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="trs-chart__labels" aria-hidden="true">
-        {bars.map((bar, index) => (
-          <span key={bar.label + "-" + index} className="trs-chart__label">
-            {bar.label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function Sparkline({ title, value, values, tone, className, ...rest }: SparklineProps) {
-  const max = values.reduce((top, item) => Math.max(top, item), 0);
-  const min = values.reduce((low, item) => Math.min(low, item), max);
-  const toneModifier = tone && tone !== "primary" ? " trs-sparkline--" + tone : "";
-  return (
-    <div
-      className={["trs-sparkline" + toneModifier, className].filter(Boolean).join(" ")}
-      role="group"
-      aria-label={title}
-      {...rest}
-    >
-      <div className="trs-sparkline__head">
-        <span className="trs-sparkline__title">{title}</span>
-        {value ? <span className="trs-sparkline__value">{value}</span> : null}
-      </div>
-      <div className="trs-sparkline__plot" role="img" aria-label={title + ": " + values.join(", ")}>
-        {values.map((item, index) => {
-          const barStyle: CSSProperties = { height: sparkPercent(item, min, max) + "%" };
-          return <span key={index} className="trs-sparkline__bar" style={barStyle} />;
-        })}
-      </div>
-    </div>
-  );
-}
-
-export function LineChart({
-  title,
-  meta,
-  value,
-  points,
-  area = true,
-  tone,
-  className,
-  ...rest
-}: LineChartProps) {
-  const max = points.reduce((top, point) => Math.max(top, point.value), 0);
-  const coords = points.map((point, index) => {
-    const x = points.length > 1 ? 2 + (index / (points.length - 1)) * 96 : 50;
-    const ratio = max > 0 ? Math.max(0, point.value) / max : 0;
-    const y = 37 - ratio * 32;
-    return { x, y };
-  });
-  const linePoints = coords.map((coord) => coord.x.toFixed(2) + "," + coord.y.toFixed(2)).join(" ");
-  const areaPoints = coords.length > 1 ? "0,40 " + linePoints + " 100,40" : "";
-  const summary = points.map((point) => point.label + " " + point.value).join(", ");
-  const toneModifier = tone && tone !== "primary" ? " trs-line-chart--" + tone : "";
-  return (
-    <div
-      className={["trs-chart trs-line-chart" + toneModifier, className].filter(Boolean).join(" ")}
-      role="group"
-      aria-label={title}
-      {...rest}
-    >
-      {chartHead(title, meta, value)}
-      <div className="trs-line-chart__plot">
-        <svg
-          className="trs-line-chart__svg"
-          viewBox="0 0 100 40"
-          preserveAspectRatio="none"
-          role="img"
-          aria-label={title + ": " + summary}
-        >
-          <line className="trs-line-chart__grid" x1="0" y1="8" x2="100" y2="8" />
-          <line className="trs-line-chart__grid" x1="0" y1="20" x2="100" y2="20" />
-          <line className="trs-line-chart__grid" x1="0" y1="32" x2="100" y2="32" />
-          {area && areaPoints ? <polygon className="trs-line-chart__area" points={areaPoints} /> : null}
-          {linePoints ? <polyline className="trs-line-chart__line" points={linePoints} /> : null}
-        </svg>
-      </div>
-      <div className="trs-chart__labels" aria-hidden="true">
-        {points.map((point, index) => (
-          <span key={point.label + "-" + index} className="trs-chart__label">
-            {point.label}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-export function DonutChart({
-  title,
-  meta,
-  segments,
-  centerValue,
-  centerLabel,
-  className,
-  ...rest
-}: DonutChartProps) {
-  const total = segments.reduce((sum, segment) => sum + Math.max(0, segment.value), 0);
-  const stops: string[] = [];
-  let cursor = 0;
-  segments.forEach((segment, index) => {
-    const share = total > 0 ? (Math.max(0, segment.value) / total) * 100 : 0;
-    const gap = segments.length > 1 ? Math.min(0.9, share * 0.2) : 0;
-    const start = cursor;
-    cursor += share;
-    stops.push(toneVar(segment.tone) + " " + start.toFixed(2) + "% " + Math.max(start, cursor - gap).toFixed(2) + "%");
-    if (gap > 0 && index < segments.length - 1) stops.push("var(--trs-color-surface) " + Math.max(start, cursor - gap).toFixed(2) + "% " + cursor.toFixed(2) + "%");
-  });
-  const ringStyle: CSSProperties = {
-    background: total > 0 ? "conic-gradient(" + stops.join(", ") + ")" : "var(--trs-color-muted)",
+function base(theme: ChartTheme): EChartsOption {
+  const colors = theme.colors;
+  return {
+    backgroundColor: "transparent",
+    animationDuration: 420,
+    animationEasing: "cubicOut",
+    textStyle: { fontFamily: theme.sans, color: colors.text },
+    tooltip: {
+      backgroundColor: colors.surfaceRaised,
+      borderColor: colors.border,
+      borderWidth: 1,
+      padding: [8, 10],
+      textStyle: { color: colors.text, fontSize: 11, fontFamily: theme.mono },
+      extraCssText: "border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.24);",
+    },
   };
+}
+
+function titleBlock(title: string, meta: string | undefined, theme: ChartTheme): EChartsOption["title"] {
+  return {
+    text: title,
+    subtext: meta ?? "",
+    left: 12,
+    top: 10,
+    itemGap: 4,
+    textStyle: { color: theme.colors.text, fontSize: 13, fontWeight: 600, fontFamily: theme.sans },
+    subtextStyle: { color: theme.colors.textMuted, fontSize: 9, fontFamily: theme.mono },
+  };
+}
+
+function valueGraphic(value: string | undefined, theme: ChartTheme): EChartsOption["graphic"] {
+  if (!value) return [];
+  return [
+    {
+      type: "text",
+      right: 12,
+      top: 12,
+      silent: true,
+      style: { text: value, fill: theme.colors.text, font: "600 20px " + theme.mono, align: "right" },
+    },
+  ];
+}
+
+function axis(theme: ChartTheme, type: "category" | "value") {
+  const colors = theme.colors;
+  return {
+    type,
+    axisLine: { lineStyle: { color: colors.border } },
+    axisTick: { show: false },
+    axisLabel: { color: colors.textMuted, fontSize: 9, fontFamily: theme.mono },
+    splitLine: { lineStyle: { color: alpha(colors.border, 0.45), type: "dashed" as const } },
+  } as const;
+}
+
+function useChartTheme(): ChartTheme {
+  const { tokens } = useTheme();
+  return {
+    colors: tokens.colors,
+    sans: tokens.typography.families.sans ?? "sans-serif",
+    mono: tokens.typography.families.mono ?? "monospace",
+  };
+}
+
+function ChartShell({ className, option }: { className: string; option: EChartsOption }) {
   return (
-    <div
-      className={["trs-donut", className].filter(Boolean).join(" ")}
-      role="group"
-      aria-label={title}
-      {...rest}
-    >
-      <div className="trs-donut__head">
-        <div className="trs-chart__titles">
-          <span className="trs-donut__title">{title}</span>
-          {meta ? <span className="trs-donut__meta">{meta}</span> : null}
-        </div>
-      </div>
-      <div className="trs-donut__body">
-        <div className="trs-donut__ring" style={ringStyle} role="img" aria-label={title}>
-          <div className="trs-donut__hole">
-            {centerValue ? <span className="trs-donut__center-value">{centerValue}</span> : null}
-            {centerLabel ? <span className="trs-donut__center-label">{centerLabel}</span> : null}
-          </div>
-        </div>
-        <div className="trs-donut__legend">
-          {segments.map((segment, index) => (
-            <div key={segment.label + "-" + index} className="trs-donut__legend-item">
-              <span className={toneClass("trs-donut__swatch", segment.tone)} />
-              <span className="trs-donut__legend-label">{segment.label}</span>
-              <span className="trs-donut__legend-value">{segment.value}</span>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div className={className + " trs-chart--library"}>
+      <ReactECharts option={option} notMerge lazyUpdate style={{"{{"}} width: "100%", height: "100%" }} opts={{"{{"}} renderer: "canvas" }} />
     </div>
   );
 }
 
-export function Heatmap({
-  title,
-  meta,
-  value,
-  columns,
-  rows,
-  tone,
-  max,
-  className,
-  ...rest
-}: HeatmapProps) {
-  const computedMax =
-    max !== undefined
-      ? max
-      : rows.reduce(
-          (top: number, row: HeatmapRow) =>
-            row.values.reduce<number>((inner, item) => Math.max(inner, item ?? 0), top),
-          0,
-        );
-  const toneModifier = tone && tone !== "primary" ? " trs-heatmap--" + tone : "";
-  const summary = rows
-    .map((row) => row.label + ": " + row.values.map((item) => (item === null ? "0" : item)).join(", "))
-    .join("; ");
-  return (
-    <div
-      className={["trs-heatmap" + toneModifier, className].filter(Boolean).join(" ")}
-      role="group"
-      aria-label={title}
-      {...rest}
-    >
-      <div className="trs-heatmap__head">
-        <div className="trs-chart__titles">
-          <span className="trs-heatmap__title">{title}</span>
-          {meta ? <span className="trs-heatmap__meta">{meta}</span> : null}
-        </div>
-        {value ? <span className="trs-heatmap__value">{value}</span> : null}
-      </div>
-      <div className="trs-heatmap__grid" role="img" aria-label={title + ": " + summary}>
-        <div className="trs-heatmap__row">
-          <span className="trs-heatmap__corner" aria-hidden="true" />
-          {columns.map((column) => (
-            <span key={column} className="trs-heatmap__collabel">
-              {column}
-            </span>
-          ))}
-        </div>
-        {rows.map((row, rowIndex) => (
-          <div key={row.label + "-" + rowIndex} className="trs-heatmap__row">
-            <span className="trs-heatmap__rowlabel">{row.label}</span>
-            {row.values.map((item, cellIndex) => {
-              const level =
-                item === null || item <= 0
-                  ? 0
-                  : computedMax > 0
-                    ? Math.max(1, Math.min(5, Math.ceil((item / computedMax) * 5)))
-                    : 1;
-              return (
-                <span
-                  key={cellIndex}
-                  className={
-                    "trs-heatmap__cell" +
-                    (item === null ? " trs-heatmap__cell--empty" : level > 0 ? " trs-heatmap__cell--" + level : "")
-                  }
-                  title={(columns[cellIndex] ?? "") + " · " + (item === null ? "—" : item)}
-                />
-              );
-            })}
-          </div>
-        ))}
-      </div>
-      <div className="trs-heatmap__legend">
-        <span>Low</span>
-        <span className="trs-heatmap__legend-cell trs-heatmap__legend-cell--1" />
-        <span className="trs-heatmap__legend-cell trs-heatmap__legend-cell--2" />
-        <span className="trs-heatmap__legend-cell trs-heatmap__legend-cell--3" />
-        <span className="trs-heatmap__legend-cell trs-heatmap__legend-cell--4" />
-        <span className="trs-heatmap__legend-cell trs-heatmap__legend-cell--5" />
-        <span>High</span>
-      </div>
-    </div>
-  );
+export function BarChart({ title, meta, value, bars, className = "" }: BarChartProps) {
+  const theme = useChartTheme();
+  const option: EChartsOption = {
+    ...base(theme),
+    title: titleBlock(title, meta, theme),
+    graphic: valueGraphic(value, theme),
+    grid: { left: 38, right: 18, top: 72, bottom: 28 },
+    tooltip: { ...(base(theme).tooltip as object), trigger: "axis", axisPointer: { type: "shadow" } },
+    xAxis: { ...axis(theme, "category"), data: bars.map((bar) => bar.label), splitLine: { show: false } },
+    yAxis: { ...axis(theme, "value"), axisLine: { show: false } },
+    series: [
+      {
+        type: "bar",
+        barWidth: "46%",
+        label: { show: true, position: "top", color: theme.colors.textMuted, fontSize: 9, fontFamily: theme.mono },
+        data: bars.map((bar) => ({
+          value: bar.value,
+          itemStyle: {
+            borderRadius: [6, 6, 2, 2],
+            color: {
+              type: "linear",
+              x: 0,
+              y: 0,
+              x2: 0,
+              y2: 1,
+              colorStops: [
+                { offset: 0, color: toneColor(theme, bar.tone) },
+                { offset: 1, color: alpha(toneColor(theme, bar.tone), 0.55) },
+              ],
+            },
+          },
+        })),
+      },
+    ],
+  };
+  return <ChartShell className={["trs-chart", className].filter(Boolean).join(" ")} option={option} />;
+}
+
+export function Sparkline({ title, value, values, tone = "success", className = "" }: SparklineProps) {
+  const theme = useChartTheme();
+  const color = toneColor(theme, tone);
+  const option: EChartsOption = {
+    ...base(theme),
+    title: titleBlock(title, undefined, theme),
+    graphic: valueGraphic(value, theme),
+    grid: { left: 14, right: 14, top: 56, bottom: 12 },
+    tooltip: { ...(base(theme).tooltip as object), trigger: "axis" },
+    xAxis: { type: "category", boundaryGap: false, show: false, data: values.map((_, index) => String(index + 1)) },
+    yAxis: { type: "value", show: false, min: 0 },
+    series: [
+      {
+        type: "line",
+        smooth: 0.4,
+        symbol: "circle",
+        symbolSize: 6,
+        showSymbol: false,
+        lineStyle: { width: 2.2, color },
+        itemStyle: { color, borderColor: theme.colors.surface, borderWidth: 2 },
+        areaStyle: {
+          color: {
+            type: "linear",
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: alpha(color, 0.36) },
+              { offset: 1, color: alpha(color, 0.02) },
+            ],
+          },
+        },
+        data: values,
+      },
+    ],
+  };
+  const toneClass = tone !== "primary" ? " trs-sparkline--" + tone : "";
+  return <ChartShell className={["trs-sparkline" + toneClass, className].filter(Boolean).join(" ")} option={option} />;
+}
+
+export function LineChart({ title, meta, value, points, area = true, tone = "info", className = "" }: LineChartProps) {
+  const theme = useChartTheme();
+  const color = toneColor(theme, tone);
+  const option: EChartsOption = {
+    ...base(theme),
+    title: titleBlock(title, meta, theme),
+    graphic: valueGraphic(value, theme),
+    grid: { left: 42, right: 18, top: 72, bottom: 28 },
+    tooltip: { ...(base(theme).tooltip as object), trigger: "axis" },
+    xAxis: { ...axis(theme, "category"), boundaryGap: false, data: points.map((point) => point.label), splitLine: { show: false } },
+    yAxis: { ...axis(theme, "value"), axisLine: { show: false }, min: 0 },
+    series: [
+      {
+        type: "line",
+        smooth: 0.35,
+        symbol: "circle",
+        symbolSize: 7,
+        showSymbol: false,
+        lineStyle: { width: 2.5, color },
+        itemStyle: { color, borderColor: theme.colors.surface, borderWidth: 2 },
+        areaStyle: area
+          ? {
+              color: {
+                type: "linear",
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: alpha(color, 0.3) },
+                  { offset: 1, color: alpha(color, 0.02) },
+                ],
+              },
+            }
+          : undefined,
+        data: points.map((point) => point.value),
+      },
+    ],
+  };
+  const toneClass = tone !== "primary" ? " trs-line-chart--" + tone : "";
+  return <ChartShell className={["trs-chart trs-line-chart" + toneClass, className].filter(Boolean).join(" ")} option={option} />;
+}
+
+export function DonutChart({ title, meta, segments, centerValue, centerLabel, className = "" }: DonutChartProps) {
+  const theme = useChartTheme();
+  const option: EChartsOption = {
+    ...base(theme),
+    title: titleBlock(title, meta, theme),
+    tooltip: { ...(base(theme).tooltip as object), trigger: "item", formatter: "{b}: {c} ({d}%)" },
+    legend: {
+      orient: "vertical",
+      right: 8,
+      top: "middle",
+      itemWidth: 8,
+      itemHeight: 8,
+      itemGap: 10,
+      icon: "circle",
+      textStyle: { color: theme.colors.text, fontSize: 10, fontFamily: theme.sans },
+    },
+    graphic: [
+      {
+        type: "text",
+        left: "36%",
+        top: "50%",
+        silent: true,
+        style: { text: centerValue ?? "", fill: theme.colors.text, font: "600 21px " + theme.mono, align: "center" },
+      },
+      {
+        type: "text",
+        left: "36%",
+        top: "61%",
+        silent: true,
+        style: { text: (centerLabel ?? "").toUpperCase(), fill: theme.colors.textMuted, font: "9px " + theme.mono, align: "center" },
+      },
+    ],
+    series: [
+      {
+        type: "pie",
+        radius: ["45%", "68%"],
+        center: ["36%", "54%"],
+        itemStyle: { borderColor: theme.colors.surface, borderWidth: 2, borderRadius: 5 },
+        label: { show: false },
+        labelLine: { show: false },
+        data: segments.map((segment) => {
+          const item: { name: string; value: number; itemStyle: { color: string } } = {
+            name: segment.label,
+            value: segment.value,
+            itemStyle: { color: toneColor(theme, segment.tone) },
+          };
+          return item;
+        }),
+      },
+    ],
+  };
+  return <ChartShell className={["trs-donut", className].filter(Boolean).join(" ")} option={option} />;
+}
+
+export function Heatmap({ title, meta, value, columns, rows, tone = "success", max, className = "" }: HeatmapProps) {
+  const theme = useChartTheme();
+  const color = toneColor(theme, tone);
+  const data: Array<[number, number, number]> = [];
+  let peak = 0;
+  rows.forEach((row, y) => {
+    row.values.forEach((item, x) => {
+      const amount = item ?? 0;
+      data.push([x, y, amount]);
+      if (amount > peak) peak = amount;
+    });
+  });
+  const option: EChartsOption = {
+    ...base(theme),
+    title: titleBlock(title, meta, theme),
+    graphic: valueGraphic(value, theme),
+    grid: { left: 62, right: 18, top: 76, bottom: 48 },
+    tooltip: { ...(base(theme).tooltip as object), trigger: "item" },
+    xAxis: {
+      type: "category",
+      data: columns,
+      position: "top",
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: theme.colors.textMuted, fontSize: 9, fontFamily: theme.mono, margin: 10 },
+    },
+    yAxis: {
+      type: "category",
+      data: rows.map((row) => row.label),
+      inverse: true,
+      axisLine: { show: false },
+      axisTick: { show: false },
+      axisLabel: { color: theme.colors.textMuted, fontSize: 9, fontFamily: theme.mono, margin: 10 },
+    },
+    visualMap: {
+      min: 0,
+      max: max ?? peak ?? 1,
+      calculable: false,
+      orient: "horizontal",
+      right: 14,
+      bottom: 10,
+      itemWidth: 10,
+      itemHeight: 10,
+      text: ["High", "Low"],
+      textStyle: { color: theme.colors.textMuted, fontSize: 8, fontFamily: theme.mono },
+      inRange: { color: [alpha(color, 0.14), color] },
+    },
+    series: [
+      {
+        type: "heatmap",
+        data,
+        itemStyle: { borderRadius: 5, borderColor: alpha(theme.colors.surface, 0.9), borderWidth: 2 },
+        emphasis: { itemStyle: { borderColor: theme.colors.text, borderWidth: 1 } },
+      },
+    ],
+  };
+  const toneClass = tone !== "primary" ? " trs-heatmap--" + tone : "";
+  return <ChartShell className={["trs-heatmap" + toneClass, className].filter(Boolean).join(" ")} option={option} />;
 }
 {{end}}
 

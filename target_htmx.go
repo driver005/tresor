@@ -59,14 +59,24 @@ func (h htmxTarget) generateBatch(themes []theme, defaultId string) ([]outputFil
 	if err != nil {
 		return nil, err
 	}
+	chartsJS, err := renderer.render("components_charts_js", nil)
+	if err != nil {
+		return nil, err
+	}
 	files := []outputFile{
 		{path: "styles.css", content: c.bytes(css)},
 		{path: "examples.html", content: c.bytes(page)},
 		{path: "theme-runtime.js", content: c.bytes(runtimeJS)},
 		{path: "themes.js", content: c.bytes(themesJS)},
 		{path: "components.js", content: c.bytes(componentsJS)},
+		{path: "charts.js", content: c.bytes(chartsJS)},
 	}
 	files = append(files, batch.packFiles()...)
+	vendorFiles, err := (vendorSet{}).files()
+	if err != nil {
+		return nil, err
+	}
+	files = append(files, vendorFiles...)
 	iconFiles, err := (iconSet{}).files()
 	if err != nil {
 		return nil, err

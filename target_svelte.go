@@ -31,6 +31,7 @@ func (s svelteTarget) generateBatch(themes []theme, defaultId string) ([]outputF
 		lang     string
 	}{
 		{"svelte_types", "types.ts", "typescript"},
+		{"svelte_chart_options", "chart-options.ts", "typescript"},
 		{"svelte_index", "index.ts", "typescript"},
 		{"svelte_button", "Button.svelte", "svelte"},
 		{"svelte_input", "Input.svelte", "svelte"},

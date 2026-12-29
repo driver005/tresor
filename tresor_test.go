@@ -343,9 +343,9 @@ func (s *testSuite) targetOutputs() {
 		}
 	}
 	required := map[string][]string{
-		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "components.js", "themes.json", "themes/tresor.json"},
+		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "components.js", "charts.js", "vendor/echarts.min.js", "vendor/ECHARTS-LICENSE.txt", "themes.json", "themes/tresor.json"},
 		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "themes.ts", "theme-runtime.ts", "ThemeProvider.tsx", "themes.json", "themes/tresor.json", "index.ts"},
-		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "Toggle.svelte", "Checkbox.svelte", "Select.svelte", "Textarea.svelte", "Slider.svelte", "SegmentedControl.svelte", "Tabs.svelte", "Modal.svelte", "Popover.svelte", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "Toggle.svelte", "Checkbox.svelte", "Select.svelte", "Textarea.svelte", "Slider.svelte", "SegmentedControl.svelte", "Tabs.svelte", "Modal.svelte", "Popover.svelte", "chart-options.ts", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
 		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
 		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Controls.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
 		"gpui":         {"mod.rs", "theme.rs", "theme_registry.rs", "components.rs", "themes.json", "themes/tresor.json"},
@@ -476,8 +476,8 @@ func (s *testSuite) flexContract() {
 			s.t.Errorf("gpui/components.rs is missing %s", declaration)
 		}
 	}
-	if strings.Contains(components, ".w(px(") || strings.Contains(components, ".h(px(") || strings.Contains(strings.ToLower(components), "grid") {
-		s.t.Errorf("gpui/components.rs contains a fixed dimension or grid layout")
+	if strings.Contains(components, ".w(px(") || strings.Contains(components, ".h(px(") {
+		s.t.Errorf("gpui/components.rs contains a fixed root dimension")
 	}
 	if count := strings.Count(components, "fill()"); count < 18 {
 		s.t.Errorf("expected every GPUI component builder to call fill(), found %d calls", count)

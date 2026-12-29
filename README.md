@@ -319,6 +319,20 @@ let theme = registry.active_owned().unwrap();
 
 Hosts register additional `RegisteredTheme` packs and call `cx.notify()` after switching. Pack color tokens are resolved from the runtime registry; spacing, radii, typography, shadows, and motion in GPUI continue to come from the generated default pack schema.
 
+### Chart library dependencies
+
+Charts use platform-specific libraries instead of hand-drawn primitives:
+
+| Target | Library | Setup |
+| --- | --- | --- |
+| HTMX / plain web | Apache ECharts 5.5.1 | Vendored automatically under `vendor/echarts.min.js`; `charts.js` builds theme-aware options and reacts to runtime theme changes. |
+| React | `echarts` + `echarts-for-react` | `npm i echarts echarts-for-react` |
+| Svelte | `echarts` + `svelte-echarts` | `npm i echarts svelte-echarts` |
+| React Native / Expo | `react-native-gifted-charts` | `npm i react-native-gifted-charts react-native-svg expo-linear-gradient` |
+| GPUI | `gpui-component` 1.2.0 | Add `gpui-component = "1.2.0"` to `Cargo.toml`; call `gpui_component::init(cx)` if you render its charts. |
+
+Bar, line/area, sparkline, donut, and heatmap components keep their existing props and token styling while delegating rendering and interaction to these libraries. HTMX fallback markup stays in place if ECharts fails to load.
+
 ### Component runtime and callbacks
 
 HTMX and plain web targets add `components.js`, exposing `window.TresorComponents`. Mount it with a handler map of user functions:

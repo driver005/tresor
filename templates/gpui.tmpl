@@ -948,14 +948,7 @@ impl DiagnosticItem {
     }
 }
 
-fn ratio(value: f32, max: f32) -> f32 {
-    if max <= 0.0 || value <= 0.0 {
-        return 0.0;
-    }
-    (value / max).clamp(0.03, 1.0)
-}
-
-/// Full-fill proportional bar chart with title, meta, value and labels.
+/// Full-fill proportional bar chart backed by gpui-component charts.
 pub fn bar_chart(
     theme: &Theme,
     title: impl Into<SharedString>,
@@ -965,8 +958,7 @@ pub fn bar_chart(
 ) -> Div {
     let code = theme.text_styles.code;
     let label = theme.text_styles.label;
-    let max = bars.iter().fold(0.0_f32, |top, bar| top.max(bar.value));
-
+    let title_text: SharedString = title.into();
     let mut titles = div()
         .flex()
         .flex_col()
@@ -979,7 +971,7 @@ pub fn bar_chart(
                 .font_family(label.font_family)
                 .text_size(label.font_size)
                 .font_weight(FontWeight::SEMIBOLD)
-                .child(title.into()),
+                .child(title_text.clone()),
         );
     if let Some(meta) = meta {
         titles = titles.child(
@@ -991,7 +983,6 @@ pub fn bar_chart(
                 .child(SharedString::from(meta.to_string())),
         );
     }
-
     let mut head = div()
         .w_full()
         .flex()
@@ -1011,55 +1002,26 @@ pub fn bar_chart(
                 .child(SharedString::from(value.to_string())),
         );
     }
-
-    let mut plot = div()
+    let chart_theme = *theme;
+    let chart = div()
         .flex()
-        .flex_row()
-        .items_stretch()
         .flex_1()
+        .w_full()
         .min_w(px(0.0))
         .min_h(px(0.0))
-        .gap(theme.spacing.xs)
-        .pt(theme.spacing.xs)
-        .border_b(theme.border_widths.thin)
-        .border_color(theme.colors.border);
-    for bar in bars {
-        let height = ratio(bar.value, max);
-        plot = plot.child(
-            div()
-                .flex()
-                .flex_col()
-                .flex_1()
-                .min_w(px(0.0))
-                .min_h(px(0.0))
-                .justify_end()
-                .child(
-                    div()
-                        .w_full()
-                        .flex_none()
-                        .min_h(px(3.0))
-                        .h(relative(height))
-                        .rounded_t(theme.radii.sm)
-                        .bg(bar.tone.color(theme)),
-                ),
+        .child(
+            gpui_component::chart::BarChart::new(bars.to_vec())
+                .value(|bar| bar.value)
+                .band(|bar| bar.label.clone())
+                .label(|bar| bar.label.clone())
+                .fill(move |bar, _, _, _| Background::from(bar.tone.color(&chart_theme)))
+                .corner_radii(theme.radii.sm)
+                .grid(true)
+                .grid_dashed(true)
+                .value_axis(true)
+                .value_tick_count(4)
+                .accessibility_label(title_text),
         );
-    }
-
-    let mut labels = div().flex().flex_row().flex_none().gap(theme.spacing.xs);
-    for bar in bars {
-        labels = labels.child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .truncate()
-                .text_center()
-                .font_family(code.font_family)
-                .text_size(px(10.0))
-                .text_color(theme.colors.text_muted)
-                .child(bar.label.clone()),
-        );
-    }
-
     fill()
         .flex_col()
         .gap(theme.spacing.sm)
@@ -1070,11 +1032,10 @@ pub fn bar_chart(
         .border_color(theme.colors.border)
         .rounded(theme.radii.md)
         .child(head)
-        .child(plot)
-        .child(labels)
+        .child(chart)
 }
 
-/// Full-fill sparkline card with title and value.
+/// Full-fill sparkline card backed by gpui-component area charts.
 pub fn sparkline(
     theme: &Theme,
     title: impl Into<SharedString>,
@@ -1083,9 +1044,8 @@ pub fn sparkline(
     tone: ChartTone,
 ) -> Div {
     let code = theme.text_styles.code;
-    let max = values.iter().fold(0.0_f32, |top, item| top.max(*item));
+    let title_text: SharedString = title.into();
     let tint = tone.color(theme);
-
     let mut head = div()
         .w_full()
         .flex()
@@ -1102,7 +1062,7 @@ pub fn sparkline(
                 .font_family(code.font_family)
                 .text_size(px(10.0))
                 .text_color(theme.colors.text_muted)
-                .child(title.into()),
+                .child(title_text),
         );
     if let Some(value) = value {
         head = head.child(
@@ -1114,28 +1074,23 @@ pub fn sparkline(
                 .child(SharedString::from(value.to_string())),
         );
     }
-
-    let mut plot = div()
+    let data: Vec<(String, f32)> = values.iter().enumerate().map(|(index, value)| ((index + 1).to_string(), *value)).collect();
+    let chart = div()
         .flex()
-        .flex_row()
-        .items_end()
         .flex_1()
+        .w_full()
         .min_w(px(0.0))
         .min_h(px(0.0))
-        .gap(px(2.0));
-    for item in values {
-        plot = plot.child(
-            div()
-                .flex_1()
-                .flex_none()
-                .min_w(px(0.0))
-                .min_h(px(2.0))
-                .h(relative(ratio(*item, max)))
-                .rounded(theme.radii.sm)
-                .bg(tint.opacity(0.62)),
+        .child(
+            gpui_component::chart::AreaChart::new(data)
+                .x(|(label, _)| label.clone())
+                .y(|(_, value)| *value)
+                .stroke(tint)
+                .fill(Background::from(tint.opacity(0.2)))
+                .natural()
+                .x_axis(false)
+                .grid(false),
         );
-    }
-
     fill()
         .flex_col()
         .gap(theme.spacing.xs)
@@ -1146,7 +1101,7 @@ pub fn sparkline(
         .border_color(theme.colors.border)
         .rounded(theme.radii.md)
         .child(head)
-        .child(plot)
+        .child(chart)
 }
 
 /// One diagnostics row with severity rail, glyph, message and location.
@@ -1396,7 +1351,7 @@ impl HeatmapRow {
     }
 }
 
-/// Full-fill line/area chart. GPUI uses a flex-only point/stem plot.
+/// Full-fill line/area chart backed by gpui-component charts.
 pub fn line_chart(
     theme: &Theme,
     title: impl Into<SharedString>,
@@ -1408,10 +1363,8 @@ pub fn line_chart(
 ) -> Div {
     let code = theme.text_styles.code;
     let label = theme.text_styles.label;
-    let max = points.iter().fold(0.0_f32, |top, point| top.max(point.value));
+    let title_text: SharedString = title.into();
     let tint = tone.color(theme);
-    let summary = points.iter().map(|point| format!("{} {}", point.label, point.value)).collect::<Vec<_>>().join(", ");
-
     let mut titles = div()
         .flex()
         .flex_col()
@@ -1424,7 +1377,7 @@ pub fn line_chart(
                 .font_family(label.font_family)
                 .text_size(label.font_size)
                 .font_weight(FontWeight::SEMIBOLD)
-                .child(title.into()),
+                .child(title_text.clone()),
         );
     if let Some(meta) = meta {
         titles = titles.child(
@@ -1455,67 +1408,42 @@ pub fn line_chart(
                 .child(SharedString::from(value.to_string())),
         );
     }
-
-    let mut cols = div()
-        .flex()
-        .flex_row()
-        .items_stretch()
-        .flex_1()
-        .min_w(px(0.0))
-        .min_h(px(0.0))
-        .gap(theme.spacing.xs)
-        .pt(theme.spacing.xs)
-        .border_b(theme.border_widths.thin)
-        .border_color(theme.colors.border);
-    for point in points {
-        let amount = ratio(point.value, max);
-        cols = cols.child(
-            div()
-                .flex()
-                .flex_col()
-                .items_center()
-                .justify_end()
-                .flex_1()
-                .min_w(px(0.0))
-                .min_h(px(0.0))
-                .child(div().flex_grow((1.0 - amount).max(0.0)).flex_shrink(1.0))
-                .child(
-                    div()
-                        .flex_none()
-                        .size(px(8.0))
-                        .rounded(theme.radii.full)
-                        .border(theme.border_widths.thin)
-                        .border_color(tint)
-                        .bg(theme.colors.surface),
-                )
-                .child(
-                    div()
-                        .flex_grow(amount.max(0.03))
-                        .flex_shrink(1.0)
-                        .w(theme.border_widths.thick)
-                        .min_h(px(2.0))
-                        .rounded(theme.radii.full)
-                        .bg(tint.opacity(if area { 0.45 } else { 0.8 })),
-                ),
-        );
-    }
-
-    let mut labels = div().flex().flex_row().flex_none().gap(theme.spacing.xs);
-    for point in points {
-        labels = labels.child(
-            div()
-                .flex_1()
-                .min_w(px(0.0))
-                .truncate()
-                .text_center()
-                .font_family(code.font_family)
-                .text_size(px(10.0))
-                .text_color(theme.colors.text_muted)
-                .child(point.label.clone()),
-        );
-    }
-
-    let _ = summary;
+    let data: Vec<ChartPoint> = points.to_vec();
+    let chart = if area {
+        div()
+            .flex()
+            .flex_1()
+            .w_full()
+            .min_w(px(0.0))
+            .min_h(px(0.0))
+            .child(
+                gpui_component::chart::AreaChart::new(data)
+                    .x(|point| point.label.clone())
+                    .y(|point| point.value)
+                    .stroke(tint)
+                    .fill(Background::from(tint.opacity(0.18)))
+                    .natural()
+                    .grid(true)
+                    .accessibility_label(title_text),
+            )
+    } else {
+        div()
+            .flex()
+            .flex_1()
+            .w_full()
+            .min_w(px(0.0))
+            .min_h(px(0.0))
+            .child(
+                gpui_component::chart::LineChart::new(data)
+                    .x(|point| point.label.clone())
+                    .y(|point| point.value)
+                    .stroke(tint)
+                    .natural()
+                    .dot()
+                    .grid(true)
+                    .accessibility_label(title_text),
+            )
+    };
     fill()
         .flex_col()
         .gap(theme.spacing.sm)
@@ -1526,12 +1454,10 @@ pub fn line_chart(
         .border_color(theme.colors.border)
         .rounded(theme.radii.md)
         .child(head)
-        .child(cols)
-        .child(labels)
+        .child(chart)
 }
 
-/// Full-fill donut/proportion chart. GPUI renders a proportional stacked bar
-/// with legend and center value.
+/// Full-fill donut chart backed by gpui-component pie charts.
 pub fn donut_chart(
     theme: &Theme,
     title: impl Into<SharedString>,
@@ -1543,8 +1469,8 @@ pub fn donut_chart(
     let code = theme.text_styles.code;
     let label = theme.text_styles.label;
     let detail = theme.text_styles.label_sm;
+    let title_text: SharedString = title.into();
     let total: f32 = segments.iter().map(|segment| segment.value.max(0.0)).sum();
-
     let mut titles = div()
         .flex()
         .flex_col()
@@ -1557,7 +1483,7 @@ pub fn donut_chart(
                 .font_family(label.font_family)
                 .text_size(label.font_size)
                 .font_weight(FontWeight::SEMIBOLD)
-                .child(title.into()),
+                .child(title_text.clone()),
         );
     if let Some(meta) = meta {
         titles = titles.child(
@@ -1599,27 +1525,23 @@ pub fn donut_chart(
         }
         head = head.child(center);
     }
-
-    let mut bar = div()
-        .w_full()
+    let chart_theme = *theme;
+    let chart = div()
         .flex()
-        .flex_row()
-        .flex_none()
-        .h(theme.spacing.lg)
-        .overflow_hidden()
-        .rounded(theme.radii.full)
-        .bg(theme.colors.muted);
-    for segment in segments {
-        bar = bar.child(
-            div()
-                .flex_grow(segment.value.max(0.0001))
-                .flex_shrink(1.0)
-                .flex_basis(px(0.0))
-                .bg(segment.tone.color(theme)),
+        .flex_1()
+        .w_full()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+        .child(
+            gpui_component::chart::PieChart::new(segments.to_vec())
+                .value(|segment| segment.value)
+                .color(move |segment| segment.tone.color(&chart_theme))
+                .label(|segment| segment.label.clone())
+                .inner_radius_ratio(0.58)
+                .pad_angle(2.0)
+                .accessibility_label(title_text),
         );
-    }
-
-    let mut legend = div().flex().flex_col().flex_1().min_h(px(0.0)).justify_center().gap(theme.spacing.xs);
+    let mut legend = div().flex().flex_col().flex_none().gap(px(2.0));
     for segment in segments {
         let share = if total > 0.0 { ((segment.value / total) * 100.0).round() as i32 } else { 0 };
         legend = legend.child(
@@ -1628,7 +1550,7 @@ pub fn donut_chart(
                 .flex_row()
                 .items_center()
                 .gap(theme.spacing.sm)
-                .child(div().flex_none().size(px(8.0)).rounded(theme.radii.sm).bg(segment.tone.color(theme)))
+                .child(div().flex_none().size(px(8.0)).rounded(theme.radii.full).bg(segment.tone.color(theme)))
                 .child(
                     div()
                         .flex_1()
@@ -1644,11 +1566,10 @@ pub fn donut_chart(
                         .font_family(detail.font_family)
                         .text_size(detail.font_size)
                         .text_color(theme.colors.text_muted)
-                        .child(SharedString::from(format!("{}%", share))),
+                        .child(SharedString::from(format!("{} · {}%", segment.value, share))),
                 ),
         );
     }
-
     fill()
         .flex_col()
         .gap(theme.spacing.sm)
@@ -1659,7 +1580,7 @@ pub fn donut_chart(
         .border_color(theme.colors.border)
         .rounded(theme.radii.md)
         .child(head)
-        .child(bar)
+        .child(chart)
         .child(legend)
 }
 

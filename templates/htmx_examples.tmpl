@@ -742,7 +742,7 @@
       </div>
       <div class="demo-diagnostics-grid">
         <div class="demo-chart-cell">
-          <div class="trs-chart" role="group" aria-label="Generated files chart" data-tresor-handler="chartSelect">
+          <div class="trs-chart" role="group" aria-label="Generated files chart" data-tresor-handler="chartSelect" data-tresor-echart="bar" data-tresor-echart-data='{"title":"Generated files","subtitle":"six targets · theme.yaml","value":"311","labels":["htmx","svelte","react","native","expo","gpui"],"values":[44,58,55,54,54,46],"tones":["info","accent","success","warning","warning","danger"]}' >
             <div class="trs-chart__head">
               <div class="trs-chart__titles">
                 <span class="trs-chart__title">Generated files</span>
@@ -770,7 +770,7 @@
         </div>
 
         <div class="demo-spark-cell">
-          <div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline" data-tresor-handler="chartSelect">
+          <div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline" data-tresor-handler="chartSelect" data-tresor-echart="sparkline" data-tresor-echart-data='{"title":"generate all · last 12 runs","value":"122 ms","tone":"success","values":[180,165,172,150,158,142,148,132,140,126,134,122]}' >
             <div class="trs-sparkline__head">
               <span class="trs-sparkline__title">generate all · last 12 runs</span>
               <span class="trs-sparkline__value">122 ms</span>
@@ -841,7 +841,7 @@
           </div>
         </div>
         <div class="demo-line-cell">
-          <div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart" data-tresor-handler="chartSelect">
+          <div class="trs-chart trs-line-chart trs-line-chart--info" role="group" aria-label="Generation duration chart" data-tresor-handler="chartSelect" data-tresor-echart="line" data-tresor-echart-data='{"title":"Generation duration","subtitle":"last 8 runs · ms","value":"122 ms","tone":"info","labels":["r1","r2","r3","r4","r5","r6","r7","r8"],"values":[180,165,150,158,140,134,126,122]}' >
             <div class="trs-chart__head">
               <div class="trs-chart__titles">
                 <span class="trs-chart__title">Generation duration</span>
@@ -872,7 +872,7 @@
         </div>
 
         <div class="demo-donut-cell">
-          <div class="trs-donut" role="group" aria-label="Generated targets share" data-tresor-handler="chartSelect">
+          <div class="trs-donut" role="group" aria-label="Generated targets share" data-tresor-handler="chartSelect" data-tresor-echart="donut" data-tresor-echart-data='{"title":"Target share","subtitle":"files per target","centerValue":"6","centerLabel":"targets","segments":[{"name":"React","value":57,"tone":"primary"},{"name":"Svelte","value":61,"tone":"accent"},{"name":"GPUI","value":46,"tone":"success"},{"name":"HTMX","value":44,"tone":"info"},{"name":"Native","value":56,"tone":"warning"}]}' >
             <div class="trs-donut__head">
               <div class="trs-chart__titles">
                 <span class="trs-donut__title">Target share</span>
@@ -895,7 +895,7 @@
         </div>
 
         <div class="demo-heatmap-cell">
-          <div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap" data-tresor-handler="chartSelect">
+          <div class="trs-heatmap trs-heatmap--success" role="group" aria-label="Activity heatmap" data-tresor-handler="chartSelect" data-tresor-echart="heatmap" data-tresor-echart-data='{"title":"Target activity","subtitle":"regenerations · weekday","value":"42","tone":"success","x":["Mon","Tue","Wed","Thu","Fri"],"y":["htmx","svelte","react","gpui"],"values":[[4,2,3,5,4],[5,4,4,3,5],[3,4,5,4,3],[2,3,2,4,2]]}' >
             <div class="trs-heatmap__head">
               <div class="trs-chart__titles">
                 <span class="trs-heatmap__title">Target activity</span>
@@ -1357,6 +1357,8 @@
   </footer>
   <script src="themes.js"></script>
   <script src="theme-runtime.js"></script>
+  <script src="vendor/echarts.min.js"></script>
+  <script src="charts.js"></script>
   <script src="components.js"></script>
   <script>
     (() => {
