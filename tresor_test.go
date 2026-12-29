@@ -339,10 +339,10 @@ func (s *testSuite) targetOutputs() {
 	}
 	required := map[string][]string{
 		"htmx":         {"styles.css", "examples.html"},
-		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "index.ts"},
-		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "index.ts"},
-		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "index.ts"},
-		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "index.ts"},
+		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "Diagnostics.tsx", "index.ts"},
+		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "index.ts"},
+		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "Diagnostics.tsx", "index.ts"},
+		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "Diagnostics.tsx", "index.ts"},
 		"gpui":         {"mod.rs", "theme.rs", "components.rs"},
 	}
 	for id, paths := range required {
@@ -357,7 +357,7 @@ func (s *testSuite) targetOutputs() {
 	for _, id := range []string{"react", "svelte", "react-native"} {
 		item, _ := registry.find(id)
 		index := s.filesFor(item)["index.ts"]
-		for _, name := range []string{"FuzzyFinder", "BufferList", "FileTree"} {
+		for _, name := range []string{"FuzzyFinder", "BufferList", "FileTree", "BarChart", "Sparkline", "Diagnostics"} {
 			if !strings.Contains(index, name) {
 				s.t.Errorf("%s/index.ts does not export %s", id, name)
 			}
@@ -429,7 +429,7 @@ func (s *testSuite) flexContract() {
 			s.t.Errorf("generated CSS contains forbidden layout rule %q", forbidden)
 		}
 	}
-	for _, selector := range []string{".trs-fill", ".trs-flex", ".trs-button", ".trs-input", ".trs-card", ".trs-badge", ".trs-icon-button", ".trs-chip", ".trs-banner", ".trs-callout", ".trs-tooltip", ".trs-context-menu", ".trs-progress", ".trs-avatar", ".trs-disclosure", ".trs-empty-state", ".trs-data-table", ".trs-fuzzy-finder", ".trs-buffer-list", ".trs-file-tree"} {
+	for _, selector := range []string{".trs-fill", ".trs-flex", ".trs-button", ".trs-input", ".trs-card", ".trs-badge", ".trs-icon-button", ".trs-chip", ".trs-banner", ".trs-callout", ".trs-tooltip", ".trs-context-menu", ".trs-progress", ".trs-avatar", ".trs-disclosure", ".trs-empty-state", ".trs-data-table", ".trs-fuzzy-finder", ".trs-buffer-list", ".trs-file-tree", ".trs-chart", ".trs-sparkline", ".trs-diagnostics"} {
 		block := s.cssBlock(css, selector)
 		for _, declaration := range []string{"display: flex;", "width: 100%;", "height: 100%;", "max-width: 100%;", "max-height: 100%;", "min-width: 0;", "min-height: 0;", "flex-shrink: 1;"} {
 			if !strings.Contains(block, declaration) {
@@ -443,7 +443,7 @@ func (s *testSuite) flexContract() {
 			s.t.Errorf("%s/styles.css differs from htmx/styles.css", id)
 		}
 	}
-	for _, path := range []string{"Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx"} {
+	for _, path := range []string{"Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "Diagnostics.tsx"} {
 		item, _ := (targetRegistry{}).standard().find("react-native")
 		content := s.filesFor(item)[path]
 		for _, declaration := range []string{`display: "flex"`, `width: "100%"`, `height: "100%"`, `maxWidth: "100%"`, `maxHeight: "100%"`, "minWidth: 0", "minHeight: 0", "flexShrink: 1"} {
@@ -454,7 +454,7 @@ func (s *testSuite) flexContract() {
 	}
 	gpuiItem, _ := (targetRegistry{}).standard().find("gpui")
 	components := s.filesFor(gpuiItem)["components.rs"]
-	for _, declaration := range []string{"fn fill() -> Div", ".size_full()", ".max_w_full()", ".max_h_full()", ".flex()", ".min_w(px(0.0))", ".min_h(px(0.0))", "pub fn fuzzy_finder(", "pub fn buffer_list(", "pub fn file_tree("} {
+	for _, declaration := range []string{"fn fill() -> Div", ".size_full()", ".max_w_full()", ".max_h_full()", ".flex()", ".min_w(px(0.0))", ".min_h(px(0.0))", "pub fn fuzzy_finder(", "pub fn buffer_list(", "pub fn file_tree(", "pub fn bar_chart(", "pub fn sparkline(", "pub fn diagnostics("} {
 		if !strings.Contains(components, declaration) {
 			s.t.Errorf("gpui/components.rs is missing %s", declaration)
 		}
@@ -462,7 +462,7 @@ func (s *testSuite) flexContract() {
 	if strings.Contains(components, ".w(px(") || strings.Contains(components, ".h(px(") || strings.Contains(strings.ToLower(components), "grid") {
 		s.t.Errorf("gpui/components.rs contains a fixed dimension or grid layout")
 	}
-	if count := strings.Count(components, "fill()"); count < 10 {
+	if count := strings.Count(components, "fill()"); count < 13 {
 		s.t.Errorf("expected every GPUI component builder to call fill(), found %d calls", count)
 	}
 }

@@ -225,6 +225,10 @@
     .demo-input-cell { display: flex; width: 100%; height: 36px; min-width: 0; }
     .demo-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .demo-nav-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+    .demo-diagnostics-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
+    .demo-chart-cell { display: flex; flex: 1.15 1 380px; min-width: 0; height: 360px; }
+    .demo-spark-cell { display: flex; flex: 0.65 1 240px; min-width: 0; height: 360px; }
+    .demo-diagnostics-cell { display: flex; flex: 1.35 1 420px; min-width: 0; height: 360px; }
     .demo-fuzzy-cell { display: flex; flex: 1.25 1 420px; min-width: 0; height: 480px; }
     .demo-buffer-cell { display: flex; flex: 0.85 1 280px; min-width: 0; height: 480px; }
     .demo-file-tree-cell { display: flex; flex: 1 1 340px; min-width: 0; height: 480px; }
@@ -273,11 +277,14 @@
       .demo-window-cell { height: 560px; }
       .demo-control-cell { flex-basis: 100%; height: 264px; }
       .demo-code__num { flex-basis: 22px; }
-      .demo-fuzzy-cell, .demo-buffer-cell, .demo-file-tree-cell, .demo-primitive-cell { flex-basis: 100%; }
+      .demo-fuzzy-cell, .demo-buffer-cell, .demo-file-tree-cell, .demo-primitive-cell, .demo-chart-cell, .demo-spark-cell, .demo-diagnostics-cell { flex-basis: 100%; }
       .demo-fuzzy-cell { height: 440px; }
       .demo-buffer-cell { height: 400px; }
       .demo-file-tree-cell { height: 380px; }
       .demo-primitive-cell { height: 420px; }
+      .demo-chart-cell { height: 320px; }
+      .demo-spark-cell { height: 220px; }
+      .demo-diagnostics-cell { height: 440px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .demo-nav-links a { transition: none; }
@@ -293,6 +300,7 @@
       <a href="#workspace">Workspace</a>
       <a href="#navigation">Navigate</a>
       <a href="#controls">Controls</a>
+      <a href="#diagnostics">Diagnostics</a>
       <a href="#primitives">Primitives</a>
     </nav>
     <div class="demo-flavors" role="group" aria-label="Catppuccin flavor">
@@ -686,6 +694,114 @@
       </div>
     </section>
 
+    <section class="demo-section" id="diagnostics" aria-labelledby="diagnostics-title">
+      <div class="demo-section-head">
+        <h2 class="trs-text-heading" id="diagnostics-title">Charts, metrics, and diagnostics.</h2>
+        <p class="trs-text-body demo-section-text">Flex-only charts and a filterable diagnostics panel for build output, theme validation, and editor problems.</p>
+      </div>
+      <div class="demo-diagnostics-grid">
+        <div class="demo-chart-cell">
+          <div class="trs-chart" role="group" aria-label="Generated files chart">
+            <div class="trs-chart__head">
+              <div class="trs-chart__titles">
+                <span class="trs-chart__title">Generated files</span>
+                <span class="trs-chart__meta">six targets · theme.yaml</span>
+              </div>
+              <span class="trs-chart__value">311</span>
+            </div>
+            <div class="trs-chart__plot" role="img" aria-label="Generated files by target: htmx 44, svelte 58, react 55, native 54, expo 54, gpui 46">
+              <div class="trs-chart__col" title="htmx · 44 files"><span class="trs-chart__bar trs-chart__bar--info" style="height: 76%"></span></div>
+              <div class="trs-chart__col" title="svelte · 58 files"><span class="trs-chart__bar trs-chart__bar--accent" style="height: 100%"></span></div>
+              <div class="trs-chart__col" title="react · 55 files"><span class="trs-chart__bar trs-chart__bar--success" style="height: 95%"></span></div>
+              <div class="trs-chart__col" title="react-native · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
+              <div class="trs-chart__col" title="expo · 54 files"><span class="trs-chart__bar trs-chart__bar--warning" style="height: 93%"></span></div>
+              <div class="trs-chart__col" title="gpui · 46 files"><span class="trs-chart__bar trs-chart__bar--danger" style="height: 79%"></span></div>
+            </div>
+            <div class="trs-chart__labels" aria-hidden="true">
+              <span class="trs-chart__label">htmx</span>
+              <span class="trs-chart__label">svelte</span>
+              <span class="trs-chart__label">react</span>
+              <span class="trs-chart__label">native</span>
+              <span class="trs-chart__label">expo</span>
+              <span class="trs-chart__label">gpui</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-spark-cell">
+          <div class="trs-sparkline trs-sparkline--success" role="group" aria-label="Generation time sparkline">
+            <div class="trs-sparkline__head">
+              <span class="trs-sparkline__title">generate all · last 12 runs</span>
+              <span class="trs-sparkline__value">122 ms</span>
+            </div>
+            <div class="trs-sparkline__plot" role="img" aria-label="Generation time trending down from 180 milliseconds to 122 milliseconds over 12 runs">
+              <span class="trs-sparkline__bar" style="height: 100%"></span>
+              <span class="trs-sparkline__bar" style="height: 92%"></span>
+              <span class="trs-sparkline__bar" style="height: 96%"></span>
+              <span class="trs-sparkline__bar" style="height: 83%"></span>
+              <span class="trs-sparkline__bar" style="height: 88%"></span>
+              <span class="trs-sparkline__bar" style="height: 79%"></span>
+              <span class="trs-sparkline__bar" style="height: 82%"></span>
+              <span class="trs-sparkline__bar" style="height: 73%"></span>
+              <span class="trs-sparkline__bar" style="height: 78%"></span>
+              <span class="trs-sparkline__bar" style="height: 70%"></span>
+              <span class="trs-sparkline__bar" style="height: 74%"></span>
+              <span class="trs-sparkline__bar" style="height: 68%"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo-diagnostics-cell">
+          <div class="trs-diagnostics" id="demo-diagnostics" role="group" aria-label="Diagnostics panel">
+            <div class="trs-diagnostics__header">
+              <span class="trs-diagnostics__heading"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg>Problems <span class="trs-diagnostics__count" data-diag-count>4</span></span>
+              <span class="trs-diagnostics__filters" role="group" aria-label="Filter by severity">
+                <button class="trs-diagnostics__filter trs-diagnostics__filter--active" type="button" data-diag-filter="all" aria-pressed="true">All <span class="trs-diagnostics__filter-count">4</span></button>
+                <button class="trs-diagnostics__filter trs-diagnostics__filter--error" type="button" data-diag-filter="error" aria-pressed="false">Errors <span class="trs-diagnostics__filter-count">1</span></button>
+                <button class="trs-diagnostics__filter trs-diagnostics__filter--warning" type="button" data-diag-filter="warning" aria-pressed="false">Warnings <span class="trs-diagnostics__filter-count">1</span></button>
+                <button class="trs-diagnostics__filter trs-diagnostics__filter--info" type="button" data-diag-filter="info" aria-pressed="false">Info <span class="trs-diagnostics__filter-count">1</span></button>
+                <button class="trs-diagnostics__filter trs-diagnostics__filter--hint" type="button" data-diag-filter="hint" aria-pressed="false">Hints <span class="trs-diagnostics__filter-count">1</span></button>
+              </span>
+            </div>
+            <div class="trs-diagnostics__list">
+              <button class="trs-diagnostics__item trs-diagnostics__item--error" type="button" data-severity="error">
+                <span class="trs-diagnostics__severity" aria-hidden="true">✕</span>
+                <span class="trs-diagnostics__body">
+                  <span class="trs-diagnostics__message">Unexpected token in semantic color reference</span>
+                  <span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">theme.yaml:10:24</span><span class="trs-diagnostics__source">tresor · parser</span></span>
+                  <span class="trs-diagnostics__snippet">dark: "{colors.mocha-blue"</span>
+                </span>
+              </button>
+              <button class="trs-diagnostics__item trs-diagnostics__item--warning" type="button" data-severity="warning">
+                <span class="trs-diagnostics__severity" aria-hidden="true">!</span>
+                <span class="trs-diagnostics__body">
+                  <span class="trs-diagnostics__message">Unused semantic token <code>accentSoft</code></span>
+                  <span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">theme.yaml:14:3</span><span class="trs-diagnostics__source">tresor · unused</span></span>
+                  <span class="trs-diagnostics__snippet">accentSoft: "{colors.mocha-surface1}"</span>
+                </span>
+              </button>
+              <button class="trs-diagnostics__item trs-diagnostics__item--info" type="button" data-severity="info">
+                <span class="trs-diagnostics__severity" aria-hidden="true">i</span>
+                <span class="trs-diagnostics__body">
+                  <span class="trs-diagnostics__message">3 targets regenerated from theme.yaml</span>
+                  <span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">generated/</span><span class="trs-diagnostics__source">tresor · build</span></span>
+                  <span class="trs-diagnostics__snippet">htmx · react · gpui</span>
+                </span>
+              </button>
+              <button class="trs-diagnostics__item trs-diagnostics__item--hint" type="button" data-severity="hint">
+                <span class="trs-diagnostics__severity" aria-hidden="true">›</span>
+                <span class="trs-diagnostics__body">
+                  <span class="trs-diagnostics__message">Use <code>tresor generate all --check</code> in CI</span>
+                  <span class="trs-diagnostics__meta"><span class="trs-diagnostics__location">README.md:42:1</span><span class="trs-diagnostics__source">tresor · docs</span></span>
+                  <span class="trs-diagnostics__snippet">go run . generate all --check</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="demo-section" id="primitives" aria-labelledby="primitives-title">
       <div class="demo-section-head">
         <h2 class="trs-text-heading" id="primitives-title">Every state, already styled.</h2>
@@ -932,6 +1048,30 @@
         item.addEventListener("click", () => setActive(item));
       }
       filter();
+    })();
+    (() => {
+      const panel = document.getElementById("demo-diagnostics");
+      if (!panel) return;
+      const filters = Array.from(panel.querySelectorAll("[data-diag-filter]"));
+      const items = Array.from(panel.querySelectorAll("[data-severity]"));
+      const count = panel.querySelector("[data-diag-count]");
+      for (const button of filters) {
+        button.addEventListener("click", () => {
+          const selected = button.dataset.diagFilter || "all";
+          let visible = 0;
+          for (const item of items) {
+            const show = selected === "all" || item.dataset.severity === selected;
+            item.hidden = !show;
+            if (show) visible++;
+          }
+          for (const other of filters) {
+            const active = other === button;
+            other.classList.toggle("trs-diagnostics__filter--active", active);
+            other.setAttribute("aria-pressed", active ? "true" : "false");
+          }
+          if (count) count.textContent = String(visible);
+        });
+      }
     })();
   </script>
 </body>

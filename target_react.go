@@ -28,6 +28,8 @@ func (r reactTarget) generate(t theme) ([]outputFile, error) {
 		{"react_fuzzy_finder", "FuzzyFinder.tsx"},
 		{"react_buffer_list", "BufferList.tsx"},
 		{"react_file_tree", "FileTree.tsx"},
+		{"react_charts", "Charts.tsx"},
+		{"react_diagnostics", "Diagnostics.tsx"},
 		{"react_index", "index.ts"},
 	}
 	files := make([]outputFile, 0, len(specs)+2)

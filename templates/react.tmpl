@@ -672,6 +672,248 @@ export function FileTree({
 }
 {{end}}
 
+{{define "react_charts"}}import type { CSSProperties, HTMLAttributes } from "react";
+
+export type ChartTone = "primary" | "accent" | "success" | "warning" | "danger" | "info";
+
+export interface ChartBar {
+  label: string;
+  value: number;
+  tone?: ChartTone;
+}
+
+export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  meta?: string;
+  value?: string;
+  bars: ChartBar[];
+}
+
+export interface SparklineProps extends Omit<HTMLAttributes<HTMLDivElement>, "title"> {
+  title: string;
+  value?: string;
+  values: number[];
+  tone?: ChartTone;
+}
+
+function toneClass(base: string, tone: ChartTone | undefined): string {
+  return base + (tone && tone !== "primary" ? " " + base + "--" + tone : "");
+}
+
+function percent(value: number, max: number): number {
+  if (max <= 0 || value <= 0) return 0;
+  return Math.max(3, Math.min(100, Math.round((value / max) * 1000) / 10));
+}
+
+export function BarChart({ title, meta, value, bars, className, ...rest }: BarChartProps) {
+  const max = bars.reduce((top, bar) => Math.max(top, bar.value), 0);
+  const summary = bars.map((bar) => bar.label + " " + bar.value).join(", ");
+  return (
+    <div
+      className={["trs-chart", className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-chart__head">
+        <div className="trs-chart__titles">
+          <span className="trs-chart__title">{title}</span>
+          {meta ? <span className="trs-chart__meta">{meta}</span> : null}
+        </div>
+        {value ? <span className="trs-chart__value">{value}</span> : null}
+      </div>
+      <div className="trs-chart__plot" role="img" aria-label={title + ": " + summary}>
+        {bars.map((bar, index) => {
+          const barStyle: CSSProperties = { height: percent(bar.value, max) + "%" };
+          return (
+            <div key={bar.label + "-" + index} className="trs-chart__col" title={bar.label + ": " + bar.value}>
+              <span className={toneClass("trs-chart__bar", bar.tone)} style={barStyle} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="trs-chart__labels" aria-hidden="true">
+        {bars.map((bar, index) => (
+          <span key={bar.label + "-" + index} className="trs-chart__label">
+            {bar.label}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function Sparkline({ title, value, values, tone, className, ...rest }: SparklineProps) {
+  const max = values.reduce((top, item) => Math.max(top, item), 0);
+  const toneModifier = tone && tone !== "primary" ? " trs-sparkline--" + tone : "";
+  return (
+    <div
+      className={["trs-sparkline" + toneModifier, className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-sparkline__head">
+        <span className="trs-sparkline__title">{title}</span>
+        {value ? <span className="trs-sparkline__value">{value}</span> : null}
+      </div>
+      <div
+        className="trs-sparkline__plot"
+        role="img"
+        aria-label={title + ": " + values.join(", ")}
+      >
+        {values.map((item, index) => {
+          const barStyle: CSSProperties = { height: percent(item, max) + "%" };
+          return <span key={index} className="trs-sparkline__bar" style={barStyle} />;
+        })}
+      </div>
+    </div>
+  );
+}
+{{end}}
+
+{{define "react_diagnostics"}}import { useState } from "react";
+import type { HTMLAttributes } from "react";
+import { Icon } from "./Icon";
+
+export type DiagnosticSeverity = "error" | "warning" | "info" | "hint";
+
+export interface DiagnosticItem {
+  id: string;
+  severity: DiagnosticSeverity;
+  message: string;
+  source?: string;
+  code?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+  snippet?: string;
+}
+
+export interface DiagnosticsProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect" | "title"> {
+  items: DiagnosticItem[];
+  title?: string;
+  showFilters?: boolean;
+  onSelect?: (item: DiagnosticItem) => void;
+}
+
+const severityOrder: DiagnosticSeverity[] = ["error", "warning", "info", "hint"];
+const severityLabels: Record<DiagnosticSeverity, string> = {
+  error: "Errors",
+  warning: "Warnings",
+  info: "Info",
+  hint: "Hints",
+};
+const severityGlyphs: Record<DiagnosticSeverity, string> = {
+  error: "✕",
+  warning: "!",
+  info: "i",
+  hint: "›",
+};
+
+export function Diagnostics({
+  items,
+  title = "Problems",
+  showFilters = true,
+  onSelect,
+  className,
+  ...rest
+}: DiagnosticsProps) {
+  const [filter, setFilter] = useState<DiagnosticSeverity | "all">("all");
+  const counts: Record<DiagnosticSeverity, number> = { error: 0, warning: 0, info: 0, hint: 0 };
+  for (const item of items) counts[item.severity]++;
+  const visible = filter === "all" ? items : items.filter((item) => item.severity === filter);
+
+  const location = (item: DiagnosticItem): string => {
+    if (!item.path) return "";
+    if (item.line === undefined) return item.path;
+    return item.path + ":" + item.line + (item.column !== undefined ? ":" + item.column : "");
+  };
+
+  return (
+    <div
+      className={["trs-diagnostics", className].filter(Boolean).join(" ")}
+      role="group"
+      aria-label={title}
+      {...rest}
+    >
+      <div className="trs-diagnostics__header">
+        <span className="trs-diagnostics__heading">
+          <Icon name="info" aria-hidden="true" />
+          {title}
+          <span className="trs-diagnostics__count">{visible.length}</span>
+        </span>
+        {showFilters ? (
+          <span className="trs-diagnostics__filters" role="group" aria-label="Filter by severity">
+            <button
+              className={
+                "trs-diagnostics__filter" + (filter === "all" ? " trs-diagnostics__filter--active" : "")
+              }
+              type="button"
+              aria-pressed={filter === "all"}
+              onClick={() => setFilter("all")}
+            >
+              All <span className="trs-diagnostics__filter-count">{items.length}</span>
+            </button>
+            {severityOrder.map((severity) => (
+              <button
+                key={severity}
+                className={
+                  "trs-diagnostics__filter trs-diagnostics__filter--" +
+                  severity +
+                  (filter === severity ? " trs-diagnostics__filter--active" : "")
+                }
+                type="button"
+                aria-pressed={filter === severity}
+                onClick={() => setFilter(severity)}
+              >
+                {severityLabels[severity]}{" "}
+                <span className="trs-diagnostics__filter-count">{counts[severity]}</span>
+              </button>
+            ))}
+          </span>
+        ) : null}
+      </div>
+      <div className="trs-diagnostics__list">
+        {visible.length === 0 ? (
+          <div className="trs-diagnostics__empty">No diagnostics in this view.</div>
+        ) : (
+          visible.map((item) => {
+            const loc = location(item);
+            const source = [item.source, item.code].filter(Boolean).join(" · ");
+            return (
+              <button
+                key={item.id}
+                className={"trs-diagnostics__item trs-diagnostics__item--" + item.severity}
+                type="button"
+               
+                onClick={() => onSelect?.(item)}
+              >
+                <span className="trs-diagnostics__severity" aria-hidden="true">
+                  {severityGlyphs[item.severity]}
+                </span>
+                <span className="trs-diagnostics__body">
+                  <span className="trs-diagnostics__message">{item.message}</span>
+                  {loc || source ? (
+                    <span className="trs-diagnostics__meta">
+                      {loc ? <span className="trs-diagnostics__location">{loc}</span> : null}
+                      {source ? <span className="trs-diagnostics__source">{source}</span> : null}
+                    </span>
+                  ) : null}
+                  {item.snippet ? (
+                    <span className="trs-diagnostics__snippet">{item.snippet}</span>
+                  ) : null}
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+{{end}}
+
 {{define "react_index"}}import "./styles.css";
 
 export { Button } from "./Button";
@@ -698,6 +940,14 @@ export { BufferList } from "./BufferList";
 export type { BufferItem, BufferListProps } from "./BufferList";
 export { FileTree } from "./FileTree";
 export type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./FileTree";
+export { BarChart, Sparkline } from "./Charts";
+export type { BarChartProps, ChartBar, ChartTone, SparklineProps } from "./Charts";
+export { Diagnostics } from "./Diagnostics";
+export type {
+  DiagnosticItem,
+  DiagnosticSeverity,
+  DiagnosticsProps,
+} from "./Diagnostics";
 export { icons, iconNames } from "./icons";
 export type { IconName } from "./icons";
 export { theme } from "./theme";

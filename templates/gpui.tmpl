@@ -817,4 +817,539 @@ pub fn file_tree(
         .child(list)
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChartTone {
+    Primary,
+    Accent,
+    Success,
+    Warning,
+    Danger,
+    Info,
+}
+
+impl ChartTone {
+    fn color(self, theme: &Theme) -> Rgba {
+        let c = &theme.colors;
+        match self {
+            ChartTone::Primary => c.primary,
+            ChartTone::Accent => c.accent,
+            ChartTone::Success => c.success,
+            ChartTone::Warning => c.warning,
+            ChartTone::Danger => c.danger,
+            ChartTone::Info => c.info,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct ChartBar {
+    pub label: SharedString,
+    pub value: f32,
+    pub tone: ChartTone,
+}
+
+impl ChartBar {
+    pub fn new(label: impl Into<SharedString>, value: f32) -> Self {
+        Self { label: label.into(), value: value.max(0.0), tone: ChartTone::Primary }
+    }
+
+    pub fn tone(mut self, tone: ChartTone) -> Self {
+        self.tone = tone;
+        self
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DiagnosticSeverity {
+    Error,
+    Warning,
+    Info,
+    Hint,
+}
+
+impl DiagnosticSeverity {
+    pub fn glyph(self) -> &'static str {
+        match self {
+            DiagnosticSeverity::Error => "✕",
+            DiagnosticSeverity::Warning => "!",
+            DiagnosticSeverity::Info => "i",
+            DiagnosticSeverity::Hint => "›",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            DiagnosticSeverity::Error => "Errors",
+            DiagnosticSeverity::Warning => "Warnings",
+            DiagnosticSeverity::Info => "Info",
+            DiagnosticSeverity::Hint => "Hints",
+        }
+    }
+
+    pub fn color(self, theme: &Theme) -> Rgba {
+        match self {
+            DiagnosticSeverity::Error => theme.colors.danger,
+            DiagnosticSeverity::Warning => theme.colors.warning,
+            DiagnosticSeverity::Info => theme.colors.info,
+            DiagnosticSeverity::Hint => theme.colors.accent,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct DiagnosticItem {
+    pub severity: DiagnosticSeverity,
+    pub message: SharedString,
+    pub path: SharedString,
+    pub source: SharedString,
+    pub line: Option<usize>,
+    pub column: Option<usize>,
+    pub snippet: Option<SharedString>,
+}
+
+impl DiagnosticItem {
+    pub fn new(severity: DiagnosticSeverity, message: impl Into<SharedString>) -> Self {
+        Self {
+            severity,
+            message: message.into(),
+            path: SharedString::default(),
+            source: SharedString::default(),
+            line: None,
+            column: None,
+            snippet: None,
+        }
+    }
+
+    pub fn location(mut self, path: impl Into<SharedString>, line: usize, column: usize) -> Self {
+        self.path = path.into();
+        self.line = Some(line);
+        self.column = Some(column);
+        self
+    }
+
+    pub fn source(mut self, source: impl Into<SharedString>) -> Self {
+        self.source = source.into();
+        self
+    }
+
+    pub fn snippet(mut self, snippet: impl Into<SharedString>) -> Self {
+        self.snippet = Some(snippet.into());
+        self
+    }
+
+    pub fn location_label(&self) -> SharedString {
+        match (self.line, self.column) {
+            (Some(line), Some(column)) => SharedString::from(format!("{}:{}:{}", self.path, line, column)),
+            (Some(line), None) => SharedString::from(format!("{}:{}", self.path, line)),
+            _ => self.path.clone(),
+        }
+    }
+}
+
+fn ratio(value: f32, max: f32) -> f32 {
+    if max <= 0.0 || value <= 0.0 {
+        return 0.0;
+    }
+    (value / max).clamp(0.03, 1.0)
+}
+
+/// Full-fill proportional bar chart with title, meta, value and labels.
+pub fn bar_chart(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    meta: Option<&str>,
+    value: Option<&str>,
+    bars: &[ChartBar],
+) -> Div {
+    let code = theme.text_styles.code;
+    let label = theme.text_styles.label;
+    let max = bars.iter().fold(0.0_f32, |top, bar| top.max(bar.value));
+
+    let mut titles = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .gap(px(2.0))
+        .child(
+            div()
+                .truncate()
+                .font_family(label.font_family)
+                .text_size(label.font_size)
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(title.into()),
+        );
+    if let Some(meta) = meta {
+        titles = titles.child(
+            div()
+                .truncate()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(SharedString::from(meta.to_string())),
+        );
+    }
+
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .flex_none()
+        .child(titles);
+    if let Some(value) = value {
+        head = head.child(
+            div()
+                .flex_none()
+                .font_family(code.font_family)
+                .text_size(px(18.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(SharedString::from(value.to_string())),
+        );
+    }
+
+    let mut plot = div()
+        .flex()
+        .flex_row()
+        .items_stretch()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+        .gap(theme.spacing.xs)
+        .pt(theme.spacing.xs)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border);
+    for bar in bars {
+        let height = ratio(bar.value, max);
+        plot = plot.child(
+            div()
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_w(px(0.0))
+                .min_h(px(0.0))
+                .justify_end()
+                .child(
+                    div()
+                        .w_full()
+                        .flex_none()
+                        .min_h(px(3.0))
+                        .h(relative(height))
+                        .rounded_t(theme.radii.sm)
+                        .bg(bar.tone.color(theme)),
+                ),
+        );
+    }
+
+    let mut labels = div().flex().flex_row().flex_none().gap(theme.spacing.xs);
+    for bar in bars {
+        labels = labels.child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .text_center()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(bar.label.clone()),
+        );
+    }
+
+    fill()
+        .flex_col()
+        .gap(theme.spacing.sm)
+        .p(theme.spacing.lg)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(plot)
+        .child(labels)
+}
+
+/// Full-fill sparkline card with title and value.
+pub fn sparkline(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    value: Option<&str>,
+    values: &[f32],
+    tone: ChartTone,
+) -> Div {
+    let code = theme.text_styles.code;
+    let max = values.iter().fold(0.0_f32, |top, item| top.max(*item));
+    let tint = tone.color(theme);
+
+    let mut head = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_center()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .flex_none()
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.0))
+                .truncate()
+                .font_family(code.font_family)
+                .text_size(px(10.0))
+                .text_color(theme.colors.text_muted)
+                .child(title.into()),
+        );
+    if let Some(value) = value {
+        head = head.child(
+            div()
+                .flex_none()
+                .font_family(code.font_family)
+                .text_size(px(13.0))
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(SharedString::from(value.to_string())),
+        );
+    }
+
+    let mut plot = div()
+        .flex()
+        .flex_row()
+        .items_end()
+        .flex_1()
+        .min_w(px(0.0))
+        .min_h(px(0.0))
+        .gap(px(2.0));
+    for item in values {
+        plot = plot.child(
+            div()
+                .flex_1()
+                .flex_none()
+                .min_w(px(0.0))
+                .min_h(px(2.0))
+                .h(relative(ratio(*item, max)))
+                .rounded(theme.radii.sm)
+                .bg(tint.opacity(0.62)),
+        );
+    }
+
+    fill()
+        .flex_col()
+        .gap(theme.spacing.xs)
+        .p(theme.spacing.md)
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(head)
+        .child(plot)
+}
+
+/// One diagnostics row with severity rail, glyph, message and location.
+pub fn diagnostic_row(theme: &Theme, item: &DiagnosticItem) -> Div {
+    let detail = theme.text_styles.label_sm;
+    let tint = item.severity.color(theme);
+    let mut meta = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .gap(theme.spacing.sm)
+        .font_family(theme.text_styles.code.font_family)
+        .text_size(px(10.0));
+    let location = item.location_label();
+    if !location.is_empty() {
+        meta = meta.child(div().text_color(theme.colors.primary).child(location));
+    }
+    if !item.source.is_empty() {
+        meta = meta.child(div().text_color(theme.colors.text_muted).child(item.source.clone()));
+    }
+
+    let mut body = div()
+        .flex()
+        .flex_col()
+        .flex_1()
+        .min_w(px(0.0))
+        .gap(px(2.0))
+        .font_family(detail.font_family)
+        .text_size(detail.font_size)
+        .line_height(detail.line_height)
+        .child(
+            div()
+                .font_weight(FontWeight::MEDIUM)
+                .text_color(theme.colors.text)
+                .child(item.message.clone()),
+        );
+    if !item.path.is_empty() || !item.source.is_empty() {
+        body = body.child(meta);
+    }
+    if let Some(snippet) = &item.snippet {
+        body = body.child(
+            div()
+                .w_full()
+                .mt(px(2.0))
+                .px(theme.spacing.sm)
+                .py(theme.spacing.xs)
+                .rounded(theme.radii.sm)
+                .border(theme.border_widths.thin)
+                .border_color(theme.colors.border)
+                .bg(theme.colors.background)
+                .child(
+                    div()
+                        .truncate()
+                        .font_family(theme.text_styles.code.font_family)
+                        .text_size(px(10.0))
+                        .text_color(theme.colors.text_muted)
+                        .child(snippet.clone()),
+                ),
+        );
+    }
+
+    div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .items_start()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.sm)
+        .py(theme.spacing.xs)
+        .rounded(theme.radii.sm)
+        .border_l(theme.border_widths.thick)
+        .border_color(tint)
+        .bg(theme.colors.surface_raised)
+        .child(
+            div()
+                .flex()
+                .flex_none()
+                .items_center()
+                .justify_center()
+                .size(px(16.0))
+                .rounded(theme.radii.full)
+                .bg(tint.opacity(0.18))
+                .text_color(tint)
+                .font_family(theme.text_styles.code.font_family)
+                .text_size(px(10.0))
+                .font_weight(FontWeight::BOLD)
+                .child(SharedString::from(item.severity.glyph())),
+        )
+        .child(body)
+}
+
+/// Full-fill diagnostics panel. Pass active_filter = None for All.
+pub fn diagnostics(
+    theme: &Theme,
+    title: impl Into<SharedString>,
+    items: &[DiagnosticItem],
+    active_filter: Option<DiagnosticSeverity>,
+) -> Div {
+    let code = theme.text_styles.code;
+    let detail = theme.text_styles.label_sm;
+    let count_for = |severity: DiagnosticSeverity| items.iter().filter(|item| item.severity == severity).count();
+    let visible: Vec<&DiagnosticItem> = items
+        .iter()
+        .filter(|item| active_filter.is_none() || active_filter == Some(item.severity))
+        .collect();
+
+    let filter_button = |label: SharedString, active: bool| {
+        div()
+            .flex_none()
+            .px(theme.spacing.sm)
+            .py(px(2.0))
+            .rounded(theme.radii.full)
+            .border(theme.border_widths.thin)
+            .border_color(if active { theme.colors.border } else { rgba(0x00000000) })
+            .bg(if active { theme.colors.muted } else { rgba(0x00000000) })
+            .text_color(if active { theme.colors.text } else { theme.colors.text_muted })
+            .font_family(detail.font_family)
+            .text_size(detail.font_size)
+            .child(label)
+    };
+
+    let mut filters = div()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .gap(px(2.0))
+        .child(filter_button(SharedString::from(format!("All {}", items.len())), active_filter.is_none()));
+    for severity in [
+        DiagnosticSeverity::Error,
+        DiagnosticSeverity::Warning,
+        DiagnosticSeverity::Info,
+        DiagnosticSeverity::Hint,
+    ] {
+        filters = filters.child(filter_button(
+            SharedString::from(format!("{} {}", severity.label(), count_for(severity))),
+            active_filter == Some(severity),
+        ));
+    }
+
+    let header = div()
+        .w_full()
+        .flex()
+        .flex_row()
+        .flex_wrap()
+        .items_center()
+        .justify_between()
+        .gap(theme.spacing.sm)
+        .px(theme.spacing.md)
+        .py(theme.spacing.sm)
+        .border_b(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .child(
+            div()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(theme.spacing.sm)
+                .font_family(code.font_family)
+                .text_size(code.font_size)
+                .text_color(theme.colors.text_muted)
+                .child(title.into())
+                .child(
+                    div()
+                        .px(theme.spacing.sm)
+                        .py(px(1.0))
+                        .rounded(theme.radii.full)
+                        .bg(theme.colors.muted)
+                        .text_color(theme.colors.text)
+                        .font_family(detail.font_family)
+                        .text_size(detail.font_size)
+                        .child(SharedString::from(visible.len().to_string())),
+                ),
+        )
+        .child(filters);
+
+    let mut list = div().flex().flex_col().flex_1().min_h(px(0.0)).gap(theme.spacing.xs).p(theme.spacing.xs);
+    if visible.is_empty() {
+        list = list.child(
+            div()
+                .flex()
+                .flex_1()
+                .items_center()
+                .justify_center()
+                .p(theme.spacing.lg)
+                .font_family(detail.font_family)
+                .text_size(detail.font_size)
+                .text_color(theme.colors.text_muted)
+                .child("No diagnostics in this view."),
+        );
+    } else {
+        for item in visible {
+            list = list.child(diagnostic_row(theme, item));
+        }
+    }
+
+    fill()
+        .flex_col()
+        .overflow_hidden()
+        .bg(theme.colors.surface)
+        .border(theme.border_widths.thin)
+        .border_color(theme.colors.border)
+        .rounded(theme.radii.md)
+        .child(header)
+        .child(list)
+}
+
 {{end}}

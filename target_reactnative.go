@@ -29,6 +29,8 @@ func (r reactNativeTarget) generate(t theme) ([]outputFile, error) {
 		{"rn_fuzzy_finder", "FuzzyFinder.tsx"},
 		{"rn_buffer_list", "BufferList.tsx"},
 		{"rn_file_tree", "FileTree.tsx"},
+		{"rn_charts", "Charts.tsx"},
+		{"rn_diagnostics", "Diagnostics.tsx"},
 		{"rn_index", "index.ts"},
 	}
 	themeModule, err := renderer.render("rn_theme", (reactNativeTheme{}).data(t).view())

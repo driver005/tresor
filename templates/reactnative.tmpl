@@ -705,6 +705,552 @@ export function FileTree({
 }
 {{end}}
 
+{{define "rn_charts"}}import { Text, View } from "react-native";
+import type { StyleProp, TextStyle, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+import type { Theme } from "./theme";
+
+export type ChartTone = "primary" | "accent" | "success" | "warning" | "danger" | "info";
+
+export interface ChartBar {
+  label: string;
+  value: number;
+  tone?: ChartTone;
+}
+
+export interface BarChartProps {
+  title: string;
+  meta?: string;
+  value?: string;
+  bars: ChartBar[];
+  style?: StyleProp<ViewStyle>;
+}
+
+export interface SparklineProps {
+  title: string;
+  value?: string;
+  values: number[];
+  tone?: ChartTone;
+  style?: StyleProp<ViewStyle>;
+}
+
+function percent(item: number, max: number): number {
+  if (max <= 0 || item <= 0) return 0;
+  return Math.max(3, Math.min(100, Math.round((item / max) * 1000) / 10));
+}
+
+function toneColor(theme: Theme, tone: ChartTone | undefined): string {
+  const colors = theme.colors;
+  switch (tone) {
+    case "accent":
+      return colors.accent;
+    case "success":
+      return colors.success;
+    case "warning":
+      return colors.warning;
+    case "danger":
+      return colors.danger;
+    case "info":
+      return colors.info;
+    default:
+      return colors.primary;
+  }
+}
+
+export function BarChart({ title, meta, value, bars, style }: BarChartProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const max = bars.reduce((top, bar) => Math.max(top, bar.value), 0);
+  const summary = bars.map((bar) => `${bar.label} ${bar.value}`).join(", ");
+
+  return (
+    <View
+      accessibilityLabel={`${title}: ${summary}`}
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          gap: theme.spacing.sm,
+          padding: theme.spacing.lg,
+          overflow: "hidden",
+          backgroundColor: colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: theme.spacing.sm,
+          flexShrink: 0,
+        }}
+      >
+        <View style={{"{{"}} display: "flex", flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 2 }}>
+          <Text style={[theme.textStyles.label, { color: colors.text, fontWeight: "600" }]}>{title}</Text>
+          {meta ? (
+            <Text style={[theme.textStyles["label-sm"], { color: colors.textMuted }]}>{meta}</Text>
+          ) : null}
+        </View>
+        {value ? (
+          <Text style={[theme.textStyles.label, { color: colors.text, fontWeight: "600" }]}>{value}</Text>
+        ) : null}
+      </View>
+
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "row",
+          alignItems: "flex-end",
+          gap: theme.spacing.xs,
+          paddingTop: theme.spacing.xs,
+          borderBottomWidth: theme.borderWidths.thin,
+          borderBottomColor: colors.border,
+        }}
+      >
+        {bars.map((bar, index) => {
+          const height = `${percent(bar.value, max)}%` as `${number}%`;
+          return (
+            <View
+              key={bar.label + "-" + index}
+              style={{"{{"}}
+                display: "flex",
+                flexGrow: 1,
+                flexShrink: 1,
+                flexBasis: 0,
+                minWidth: 0,
+                minHeight: 0,
+                height: "100%",
+                justifyContent: "flex-end",
+              }}
+            >
+              <View
+                style={{"{{"}}
+                  width: "100%",
+                  minHeight: 3,
+                  height,
+                  borderTopLeftRadius: theme.radii.sm,
+                  borderTopRightRadius: theme.radii.sm,
+                  backgroundColor: toneColor(theme, bar.tone),
+                }}
+              />
+            </View>
+          );
+        })}
+      </View>
+
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          gap: theme.spacing.xs,
+          flexShrink: 0,
+        }}
+      >
+        {bars.map((bar, index) => (
+          <Text
+            key={bar.label + "-" + index}
+            numberOfLines={1}
+            style={[
+              theme.textStyles["label-sm"],
+              {
+                flexGrow: 1,
+                flexShrink: 1,
+                flexBasis: 0,
+                minWidth: 0,
+                textAlign: "center",
+                color: colors.textMuted,
+                fontSize: 10,
+              },
+            ]}
+          >
+            {bar.label}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function Sparkline({ title, value, values, tone, style }: SparklineProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const max = values.reduce((top, item) => Math.max(top, item), 0);
+  const tint = toneColor(theme, tone) + "99";
+
+  const titleStyle: TextStyle = {
+    ...theme.textStyles["label-sm"],
+    color: colors.textMuted,
+    fontSize: 10,
+  };
+
+  return (
+    <View
+      accessibilityLabel={`${title}: ${values.join(", ")}`}
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          gap: theme.spacing.xs,
+          padding: theme.spacing.md,
+          overflow: "hidden",
+          backgroundColor: colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: theme.spacing.sm,
+          flexShrink: 0,
+        }}
+      >
+        <Text style={titleStyle} numberOfLines={1}>
+          {title}
+        </Text>
+        {value ? (
+          <Text style={[theme.textStyles.label, { color: colors.text, fontWeight: "600" }]}>{value}</Text>
+        ) : null}
+      </View>
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexGrow: 1,
+          flexShrink: 1,
+          flexBasis: 0,
+          minWidth: 0,
+          minHeight: 0,
+          flexDirection: "row",
+          alignItems: "flex-end",
+          gap: 2,
+        }}
+      >
+        {values.map((item, index) => {
+          const height = `${percent(item, max)}%` as `${number}%`;
+          return (
+            <View
+              key={index}
+              style={{"{{"}}
+                flexGrow: 1,
+                flexShrink: 1,
+                flexBasis: 0,
+                minWidth: 0,
+                minHeight: 2,
+                height,
+                borderRadius: 2,
+                backgroundColor: tint,
+              }}
+            />
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+{{end}}
+
+{{define "rn_diagnostics"}}import { useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import type { StyleProp, ViewStyle } from "react-native";
+import { useTheme } from "./ThemeProvider";
+
+export type DiagnosticSeverity = "error" | "warning" | "info" | "hint";
+
+export interface DiagnosticItem {
+  id: string;
+  severity: DiagnosticSeverity;
+  message: string;
+  source?: string;
+  code?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+  snippet?: string;
+}
+
+export interface DiagnosticsProps {
+  items: DiagnosticItem[];
+  title?: string;
+  showFilters?: boolean;
+  style?: StyleProp<ViewStyle>;
+  onSelect?: (item: DiagnosticItem) => void;
+}
+
+const severityOrder: DiagnosticSeverity[] = ["error", "warning", "info", "hint"];
+const severityLabels: Record<DiagnosticSeverity, string> = {
+  error: "Errors",
+  warning: "Warnings",
+  info: "Info",
+  hint: "Hints",
+};
+const severityGlyphs: Record<DiagnosticSeverity, string> = {
+  error: "✕",
+  warning: "!",
+  info: "i",
+  hint: "›",
+};
+
+export function Diagnostics({
+  items,
+  title = "Problems",
+  showFilters = true,
+  style,
+  onSelect,
+}: DiagnosticsProps) {
+  const { theme } = useTheme();
+  const colors = theme.colors;
+  const [filter, setFilter] = useState<DiagnosticSeverity | "all">("all");
+  const counts: Record<DiagnosticSeverity, number> = { error: 0, warning: 0, info: 0, hint: 0 };
+  for (const item of items) counts[item.severity]++;
+  const visible = filter === "all" ? items : items.filter((item) => item.severity === filter);
+
+  const severityColor = (severity: DiagnosticSeverity): string => {
+    switch (severity) {
+      case "error":
+        return colors.danger;
+      case "warning":
+        return colors.warning;
+      case "info":
+        return colors.info;
+      default:
+        return colors.accent;
+    }
+  };
+
+  const location = (item: DiagnosticItem): string => {
+    if (!item.path) return "";
+    if (item.line === undefined) return item.path;
+    return item.path + ":" + item.line + (item.column !== undefined ? ":" + item.column : "");
+  };
+
+  return (
+    <View
+      style={[
+        {
+          display: "flex",
+          width: "100%",
+          height: "100%",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          minWidth: 0,
+          minHeight: 0,
+          flexShrink: 1,
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: colors.surface,
+          borderWidth: theme.borderWidths.thin,
+          borderColor: colors.border,
+          borderRadius: theme.radii.md,
+        },
+        style,
+      ]}
+    >
+      <View
+        style={{"{{"}}
+          display: "flex",
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: theme.spacing.sm,
+          paddingHorizontal: theme.spacing.md,
+          paddingVertical: theme.spacing.sm,
+          borderBottomWidth: theme.borderWidths.thin,
+          borderBottomColor: colors.border,
+          flexShrink: 0,
+        }}
+      >
+        <View style={{"{{"}} display: "flex", flexDirection: "row", alignItems: "center", gap: theme.spacing.sm }}>
+          <Text style={[theme.textStyles.code, { color: colors.textMuted }]}>{title}</Text>
+          <View
+            style={{"{{"}}
+              paddingHorizontal: theme.spacing.sm,
+              paddingVertical: 1,
+              borderRadius: theme.radii.full,
+              backgroundColor: colors.muted,
+            }}
+          >
+            <Text style={[theme.textStyles["label-sm"], { color: colors.text }]}>{visible.length}</Text>
+          </View>
+        </View>
+        {showFilters ? (
+          <View style={{"{{"}} display: "flex", flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 2 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{"{{"}} selected: filter === "all" }}
+              onPress={() => setFilter("all")}
+              style={{"{{"}}
+                paddingHorizontal: theme.spacing.sm,
+                paddingVertical: 2,
+                borderRadius: theme.radii.full,
+                backgroundColor: filter === "all" ? colors.muted : "transparent",
+                borderWidth: theme.borderWidths.thin,
+                borderColor: filter === "all" ? colors.border : "transparent",
+              }}
+            >
+              <Text style={[theme.textStyles["label-sm"], { color: filter === "all" ? colors.text : colors.textMuted }]}>
+                All {items.length}
+              </Text>
+            </Pressable>
+            {severityOrder.map((severity) => (
+              <Pressable
+                key={severity}
+                accessibilityRole="button"
+                accessibilityState={{"{{"}} selected: filter === severity }}
+                onPress={() => setFilter(severity)}
+                style={{"{{"}}
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: 2,
+                  borderRadius: theme.radii.full,
+                  backgroundColor: filter === severity ? colors.muted : "transparent",
+                  borderWidth: theme.borderWidths.thin,
+                  borderColor: filter === severity ? colors.border : "transparent",
+                }}
+              >
+                <Text
+                  style={[
+                    theme.textStyles["label-sm"],
+                    { color: filter === severity ? colors.text : colors.textMuted },
+                  ]}
+                >
+                  {severityLabels[severity]} {counts[severity]}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      <ScrollView
+        style={{"{{"}} flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 }}
+        contentContainerStyle={{"{{"}} padding: theme.spacing.xs, gap: theme.spacing.xs }}
+      >
+        {visible.length === 0 ? (
+          <Text
+            style={[
+              theme.textStyles["label-sm"],
+              { padding: theme.spacing.lg, textAlign: "center", color: colors.textMuted },
+            ]}
+          >
+            No diagnostics in this view.
+          </Text>
+        ) : (
+          visible.map((item) => {
+            const tint = severityColor(item.severity);
+            const loc = location(item);
+            const source = [item.source, item.code].filter(Boolean).join(" · ");
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                onPress={() => onSelect?.(item)}
+                style={{"{{"}}
+                  display: "flex",
+                  flexDirection: "row",
+                  alignItems: "flex-start",
+                  gap: theme.spacing.sm,
+                  paddingHorizontal: theme.spacing.sm,
+                  paddingVertical: theme.spacing.xs,
+                  borderWidth: theme.borderWidths.thin,
+                  borderLeftWidth: theme.borderWidths.thick,
+                  borderColor: colors.border,
+                  borderLeftColor: tint,
+                  borderRadius: theme.radii.sm,
+                  backgroundColor: colors.surfaceRaised,
+                }}
+              >
+                <View
+                  style={{"{{"}}
+                    width: 16,
+                    height: 16,
+                    borderRadius: theme.radii.full,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: tint + "33",
+                  }}
+                >
+                  <Text style={[theme.textStyles["label-sm"], { color: tint, fontWeight: "700", fontSize: 10 }]}>
+                    {severityGlyphs[item.severity]}
+                  </Text>
+                </View>
+                <View style={{"{{"}} display: "flex", flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: 2 }}>
+                  <Text style={[theme.textStyles["label-sm"], { color: colors.text, fontWeight: "500" }]}>
+                    {item.message}
+                  </Text>
+                  {loc || source ? (
+                    <View style={{"{{"}} display: "flex", flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm }}>
+                      {loc ? (
+                        <Text style={[theme.textStyles["label-sm"], { fontSize: 10, color: colors.primary }]}>{loc}</Text>
+                      ) : null}
+                      {source ? (
+                        <Text style={[theme.textStyles["label-sm"], { fontSize: 10, color: colors.textMuted }]}>
+                          {source}
+                        </Text>
+                      ) : null}
+                    </View>
+                  ) : null}
+                  {item.snippet ? (
+                    <View
+                      style={{"{{"}}
+                        marginTop: 2,
+                        paddingHorizontal: theme.spacing.sm,
+                        paddingVertical: theme.spacing.xs,
+                        borderWidth: theme.borderWidths.thin,
+                        borderColor: colors.border,
+                        borderRadius: theme.radii.sm,
+                        backgroundColor: colors.background,
+                      }}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        style={[theme.textStyles["label-sm"], { fontSize: 10, color: colors.textMuted }]}
+                      >
+                        {item.snippet}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+              </Pressable>
+            );
+          })
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+{{end}}
+
 {{define "rn_index"}}export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeContextValue, ThemeProviderProps } from "./ThemeProvider";
 export { Button } from "./Button";
@@ -723,6 +1269,14 @@ export { BufferList } from "./BufferList";
 export type { BufferItem, BufferListProps } from "./BufferList";
 export { FileTree } from "./FileTree";
 export type { FileTreeEntry, FileTreeProps, FileTreeStatus } from "./FileTree";
+export { BarChart, Sparkline } from "./Charts";
+export type { BarChartProps, ChartBar, ChartTone, SparklineProps } from "./Charts";
+export { Diagnostics } from "./Diagnostics";
+export type {
+  DiagnosticItem,
+  DiagnosticSeverity,
+  DiagnosticsProps,
+} from "./Diagnostics";
 export {
   themes,
   palette,

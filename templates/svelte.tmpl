@@ -628,6 +628,226 @@
 </div>
 {{end}}
 
+{{define "svelte_bar_chart"}}<script lang="ts">
+  import type { BarChartProps, ChartTone } from "./types";
+
+  let {
+    title,
+    meta = undefined,
+    value = undefined,
+    bars,
+    class: className = "",
+    ...rest
+  }: BarChartProps = $props();
+
+  function toneClass(tone: ChartTone | undefined): string {
+    return "trs-chart__bar" + (tone && tone !== "primary" ? " trs-chart__bar--" + tone : "");
+  }
+
+  function percent(item: number, max: number): number {
+    if (max <= 0 || item <= 0) return 0;
+    return Math.max(3, Math.min(100, Math.round((item / max) * 1000) / 10));
+  }
+
+  const max = $derived(bars.reduce((top, bar) => Math.max(top, bar.value), 0));
+  const summary = $derived(bars.map((bar) => `${bar.label} ${bar.value}`).join(", "));
+</script>
+
+<div
+  class={["trs-chart", className].filter(Boolean).join(" ")}
+  role="group"
+  aria-label={title}
+  {...rest}
+>
+  <div class="trs-chart__head">
+    <div class="trs-chart__titles">
+      <span class="trs-chart__title">{title}</span>
+      {#if meta}<span class="trs-chart__meta">{meta}</span>{/if}
+    </div>
+    {#if value}<span class="trs-chart__value">{value}</span>{/if}
+  </div>
+  <div class="trs-chart__plot" role="img" aria-label={`${title}: ${summary}`}>
+    {#each bars as bar, index (bar.label + "-" + index)}
+      <div class="trs-chart__col" title={`${bar.label}: ${bar.value}`}>
+        <span class={toneClass(bar.tone)} style="height: {percent(bar.value, max)}%"></span>
+      </div>
+    {/each}
+  </div>
+  <div class="trs-chart__labels" aria-hidden="true">
+    {#each bars as bar, index (bar.label + "-" + index)}
+      <span class="trs-chart__label">{bar.label}</span>
+    {/each}
+  </div>
+</div>
+{{end}}
+
+{{define "svelte_sparkline"}}<script lang="ts">
+  import type { SparklineProps } from "./types";
+
+  let {
+    title,
+    value = undefined,
+    values,
+    tone = undefined,
+    class: className = "",
+    ...rest
+  }: SparklineProps = $props();
+
+  function percent(item: number, max: number): number {
+    if (max <= 0 || item <= 0) return 0;
+    return Math.max(3, Math.min(100, Math.round((item / max) * 1000) / 10));
+  }
+
+  const max = $derived(values.reduce((top, item) => Math.max(top, item), 0));
+</script>
+
+<div
+  class={[
+    "trs-sparkline" + (tone && tone !== "primary" ? " trs-sparkline--" + tone : ""),
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ")}
+  role="group"
+  aria-label={title}
+  {...rest}
+>
+  <div class="trs-sparkline__head">
+    <span class="trs-sparkline__title">{title}</span>
+    {#if value}<span class="trs-sparkline__value">{value}</span>{/if}
+  </div>
+  <div class="trs-sparkline__plot" role="img" aria-label={`${title}: ${values.join(", ")}`}>
+    {#each values as item, index (index)}
+      <span class="trs-sparkline__bar" style="height: {percent(item, max)}%"></span>
+    {/each}
+  </div>
+</div>
+{{end}}
+
+{{define "svelte_diagnostics"}}<script lang="ts">
+  import Icon from "./Icon.svelte";
+  import type { DiagnosticItem, DiagnosticSeverity, DiagnosticsProps } from "./types";
+
+  let {
+    items,
+    title = "Problems",
+    showFilters = true,
+    onSelect = undefined,
+    class: className = "",
+    ...rest
+  }: DiagnosticsProps = $props();
+
+  const severityOrder: DiagnosticSeverity[] = ["error", "warning", "info", "hint"];
+  const severityLabels: Record<DiagnosticSeverity, string> = {
+    error: "Errors",
+    warning: "Warnings",
+    info: "Info",
+    hint: "Hints",
+  };
+  const severityGlyphs: Record<DiagnosticSeverity, string> = {
+    error: "✕",
+    warning: "!",
+    info: "i",
+    hint: "›",
+  };
+
+  let filter = $state<DiagnosticSeverity | "all">("all");
+
+  const counts = $derived.by<Record<DiagnosticSeverity, number>>(() => {
+    const value: Record<DiagnosticSeverity, number> = { error: 0, warning: 0, info: 0, hint: 0 };
+    for (const item of items) value[item.severity]++;
+    return value;
+  });
+  const visible = $derived(
+    filter === "all" ? items : items.filter((item) => item.severity === filter),
+  );
+
+  function location(item: DiagnosticItem): string {
+    if (!item.path) return "";
+    if (item.line === undefined) return item.path;
+    return item.path + ":" + item.line + (item.column !== undefined ? ":" + item.column : "");
+  }
+
+  function source(item: DiagnosticItem): string {
+    return [item.source, item.code].filter(Boolean).join(" · ");
+  }
+
+  function filterClass(severity: DiagnosticSeverity | "all"): string {
+    return [
+      "trs-diagnostics__filter",
+      severity === "all" ? "" : "trs-diagnostics__filter--" + severity,
+      filter === severity ? "trs-diagnostics__filter--active" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+</script>
+
+<div
+  class={["trs-diagnostics", className].filter(Boolean).join(" ")}
+  role="group"
+  aria-label={title}
+  {...rest}
+>
+  <div class="trs-diagnostics__header">
+    <span class="trs-diagnostics__heading">
+      <Icon name="info" aria-hidden="true" />
+      {title}
+      <span class="trs-diagnostics__count">{visible.length}</span>
+    </span>
+    {#if showFilters}
+      <span class="trs-diagnostics__filters" role="group" aria-label="Filter by severity">
+        <button
+          class={filterClass("all")}
+          type="button"
+          aria-pressed={filter === "all"}
+          onclick={() => (filter = "all")}
+        >
+          All <span class="trs-diagnostics__filter-count">{items.length}</span>
+        </button>
+        {#each severityOrder as severity (severity)}
+          <button
+            class={filterClass(severity)}
+            type="button"
+            aria-pressed={filter === severity}
+            onclick={() => (filter = severity)}
+          >
+            {severityLabels[severity]}
+            <span class="trs-diagnostics__filter-count">{counts[severity]}</span>
+          </button>
+        {/each}
+      </span>
+    {/if}
+  </div>
+  <div class="trs-diagnostics__list">
+    {#if visible.length === 0}
+      <div class="trs-diagnostics__empty">No diagnostics in this view.</div>
+    {:else}
+      {#each visible as item (item.id)}
+        <button
+          class={"trs-diagnostics__item trs-diagnostics__item--" + item.severity}
+          type="button"
+         
+          onclick={() => onSelect?.(item)}
+        >
+          <span class="trs-diagnostics__severity" aria-hidden="true">{severityGlyphs[item.severity]}</span>
+          <span class="trs-diagnostics__body">
+            <span class="trs-diagnostics__message">{item.message}</span>
+            {#if location(item) || source(item)}
+              <span class="trs-diagnostics__meta">
+                {#if location(item)}<span class="trs-diagnostics__location">{location(item)}</span>{/if}
+                {#if source(item)}<span class="trs-diagnostics__source">{source(item)}</span>{/if}
+              </span>
+            {/if}
+            {#if item.snippet}<span class="trs-diagnostics__snippet">{item.snippet}</span>{/if}
+          </span>
+        </button>
+      {/each}
+    {/if}
+  </div>
+</div>
+{{end}}
+
 {{define "svelte_types"}}import type { Snippet } from "svelte";
 import type { HTMLAttributes, HTMLButtonAttributes, HTMLInputAttributes } from "svelte/elements";
 import type { IconName } from "./icons";
@@ -752,6 +972,52 @@ export interface FileTreeProps extends Omit<HTMLAttributes<HTMLDivElement>, "cla
   onToggle?: (entry: FileTreeEntry, expanded: boolean) => void;
   class?: string;
 }
+
+export type ChartTone = "primary" | "accent" | "success" | "warning" | "danger" | "info";
+
+export interface ChartBar {
+  label: string;
+  value: number;
+  tone?: ChartTone;
+}
+
+export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children" | "title"> {
+  title: string;
+  meta?: string;
+  value?: string;
+  bars: ChartBar[];
+  class?: string;
+}
+
+export interface SparklineProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children" | "title"> {
+  title: string;
+  value?: string;
+  values: number[];
+  tone?: ChartTone;
+  class?: string;
+}
+
+export type DiagnosticSeverity = "error" | "warning" | "info" | "hint";
+
+export interface DiagnosticItem {
+  id: string;
+  severity: DiagnosticSeverity;
+  message: string;
+  source?: string;
+  code?: string;
+  path?: string;
+  line?: number;
+  column?: number;
+  snippet?: string;
+}
+
+export interface DiagnosticsProps extends Omit<HTMLAttributes<HTMLDivElement>, "class" | "children" | "title"> {
+  items: DiagnosticItem[];
+  title?: string;
+  showFilters?: boolean;
+  onSelect?: (item: DiagnosticItem) => void;
+  class?: string;
+}
 {{end}}
 
 {{define "svelte_index"}}import "./styles.css";
@@ -767,6 +1033,9 @@ export { default as Icon } from "./Icon.svelte";
 export { default as FuzzyFinder } from "./FuzzyFinder.svelte";
 export { default as BufferList } from "./BufferList.svelte";
 export { default as FileTree } from "./FileTree.svelte";
+export { default as BarChart } from "./BarChart.svelte";
+export { default as Sparkline } from "./Sparkline.svelte";
+export { default as Diagnostics } from "./Diagnostics.svelte";
 export { icons, iconNames } from "./icons";
 export type { IconName } from "./icons";
 export { theme } from "./theme";
@@ -796,5 +1065,12 @@ export type {
   FileTreeStatus,
   FileTreeEntry,
   FileTreeProps,
+  ChartTone,
+  ChartBar,
+  BarChartProps,
+  SparklineProps,
+  DiagnosticSeverity,
+  DiagnosticItem,
+  DiagnosticsProps,
 } from "./types";
 {{end}}
