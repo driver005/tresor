@@ -91,9 +91,17 @@ type plannedWrite struct {
 	mode     os.FileMode
 }
 
-func (g generator) plan(item target, t theme) (targetPlan, error) {
+func (g generator) plan(item target, themes []theme, defaultId string) (targetPlan, error) {
 	result := targetPlan{id: item.id(), files: make(map[string][]byte), manifest: manifest{schema: 1, target: item.id(), files: make(map[string]string)}}
-	files, err := item.generate(t)
+	var files []outputFile
+	var err error
+	if batch, ok := item.(batchTarget); ok {
+		files, err = batch.generateBatch(themes, defaultId)
+	} else if len(themes) == 1 {
+		files, err = item.generate(themes[0])
+	} else {
+		err = fmt.Errorf("target does not support multiple themes")
+	}
 	if err != nil {
 		return result, fmt.Errorf("%s target: %w", item.id(), err)
 	}
@@ -197,8 +205,12 @@ func (g generator) readExistingFile(dest string) ([]byte, os.FileMode, bool, err
 }
 
 func (g generator) generateTarget(item target, t theme) (generatorResult, error) {
+	return g.generateBatchTarget(item, []theme{t}, (packer{}).id(t))
+}
+
+func (g generator) generateBatchTarget(item target, themes []theme, defaultId string) (generatorResult, error) {
 	result := generatorResult{id: item.id(), checked: g.check}
-	plan, err := g.plan(item, t)
+	plan, err := g.plan(item, themes, defaultId)
 	if err != nil {
 		return result, err
 	}

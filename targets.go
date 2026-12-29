@@ -13,6 +13,10 @@ type target interface {
 	generate(t theme) ([]outputFile, error)
 }
 
+type batchTarget interface {
+	generateBatch(themes []theme, defaultId string) ([]outputFile, error)
+}
+
 type targetRegistry struct {
 	targets []target
 }

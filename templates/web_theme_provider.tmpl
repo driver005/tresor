@@ -1,0 +1,349 @@
+{{define "react_theme_provider"}}import { createContext, useContext, useEffect, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { defaultThemeId, defaultThemePacks } from "./themes";
+import { resolveVariant, validateThemePack } from "./theme-runtime";
+import type { ResolvedTheme, ThemePack } from "./theme-runtime";
+import { theme as fallbackTheme } from "./theme";
+import type { ColorMode, Theme } from "./theme";
+
+export interface ThemeProviderProps {
+  children: ReactNode;
+  themes?: ThemePack[];
+  themeId?: string;
+  mode?: string;
+  storageKey?: string;
+  onThemeChange?: (theme: ResolvedTheme) => void;
+}
+
+export interface ThemeContextValue {
+  theme: Theme;
+  mode: ColorMode;
+  systemMode: ColorMode;
+  themeId: string;
+  themeName: string;
+  variant: string;
+  scheme: string;
+  tokens: ResolvedTheme["tokens"];
+  packs: ThemePack[];
+  setTheme: (themeId: string, mode?: string) => void;
+  setMode: (mode: string) => void;
+  setVariant: (variant: string) => void;
+  registerTheme: (pack: unknown) => ThemePack;
+}
+
+const ThemeContext = createContext<ThemeContextValue | null>(null);
+
+export function ThemeProvider({
+  children,
+  themes = defaultThemePacks,
+  themeId = defaultThemeId,
+  mode = "system",
+  storageKey,
+  onThemeChange,
+}: ThemeProviderProps) {
+  const [packs, setPacks] = useState<ThemePack[]>(themes);
+  const [activeThemeId, setActiveThemeId] = useState<string>(themeId);
+  const [activeMode, setActiveMode] = useState<string>(mode);
+  const [systemDark, setSystemDark] = useState(false);
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    setSystemDark(media.matches);
+    const listener = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener("change", listener);
+    return () => media.removeEventListener("change", listener);
+  }, []);
+
+  useEffect(() => {
+    if (!storageKey || typeof window === "undefined" || !window.localStorage) {
+      setRestored(true);
+      return;
+    }
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey) || "null") as {
+        themeId?: string;
+        mode?: string;
+      } | null;
+      if (saved?.themeId && packs.some((pack) => pack.id === saved.themeId)) setActiveThemeId(saved.themeId);
+      if (saved?.mode) setActiveMode(saved.mode);
+    } catch {
+      // ignore malformed storage
+    }
+    setRestored(true);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (!restored || !storageKey || typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ themeId: activeThemeId, mode: activeMode }));
+    } catch {
+      // ignore storage errors
+    }
+  }, [restored, storageKey, activeThemeId, activeMode]);
+
+  const pack = packs.find((item) => item.id === activeThemeId) ?? packs[0];
+  const resolved = pack ? { pack, ...resolveVariant(pack, activeMode, systemDark) } : null;
+  const activeTheme = resolved
+    ? ({ ...resolved.tokens, mode: resolved.variant } as unknown as Theme)
+    : fallbackTheme;
+  const systemMode = (systemDark ? "dark" : "light") as ColorMode;
+
+  useEffect(() => {
+    if (!resolved || !onThemeChange) return;
+    onThemeChange({
+      themeId: resolved.pack.id,
+      themeName: resolved.pack.name || resolved.pack.id,
+      pack: resolved.pack,
+      variant: resolved.variant,
+      mode: activeMode,
+      scheme: resolved.scheme,
+      tokens: resolved.tokens,
+    });
+  }, [resolved?.pack.id, resolved?.variant, activeMode, systemDark]);
+
+  const setTheme = (nextThemeId: string, nextMode?: string) => {
+    if (!packs.some((item) => item.id === nextThemeId)) return;
+    setActiveThemeId(nextThemeId);
+    if (nextMode !== undefined) setActiveMode(nextMode);
+  };
+
+  const setMode = (nextMode: string) => setActiveMode(nextMode);
+
+  const registerTheme = (value: unknown): ThemePack => {
+    const next = validateThemePack(value);
+    setPacks((current) =>
+      current.some((item) => item.id === next.id)
+        ? current.map((item) => (item.id === next.id ? next : item))
+        : [...current, next],
+    );
+    return next;
+  };
+
+  const cssVars = (resolved ? resolved.tokens.cssVars : {}) as CSSProperties;
+  const scopeStyle = { display: "contents", ...cssVars } as CSSProperties;
+  const context: ThemeContextValue = {
+    theme: activeTheme,
+    mode: resolved ? (resolved.variant as ColorMode) : systemMode,
+    systemMode,
+    themeId: resolved?.pack.id ?? activeThemeId,
+    themeName: resolved?.pack.name ?? "",
+    variant: resolved?.variant ?? "",
+    scheme: resolved?.scheme ?? "light",
+    tokens: resolved?.tokens ?? (fallbackTheme as unknown as ResolvedTheme["tokens"]),
+    packs,
+    setTheme,
+    setMode,
+    setVariant: setMode,
+    registerTheme,
+  };
+
+  return (
+    <ThemeContext.Provider value={context}>
+      <div
+        className="trs-theme-scope"
+        data-tresor-theme={resolved?.pack.id ?? ""}
+        data-tresor-scheme={resolved?.scheme ?? ""}
+        style={scopeStyle}
+      >
+        {children}
+      </div>
+    </ThemeContext.Provider>
+  );
+}
+
+export function useTheme(): ThemeContextValue {
+  const value = useContext(ThemeContext);
+  if (!value) throw new Error("useTheme must be used inside ThemeProvider");
+  return value;
+}
+{{end}}
+
+{{define "svelte_theme_context"}}import { getContext } from "svelte";
+import type { ResolvedTheme, ThemePack } from "./theme-runtime";
+import type { ColorMode, Theme } from "./theme";
+
+export interface ThemeContextValue {
+  theme: Theme;
+  mode: ColorMode;
+  systemMode: ColorMode;
+  themeId: string;
+  themeName: string;
+  variant: string;
+  scheme: string;
+  tokens: ResolvedTheme["tokens"];
+  packs: ThemePack[];
+  setTheme: (themeId: string, mode?: string) => void;
+  setMode: (mode: string) => void;
+  setVariant: (variant: string) => void;
+  registerTheme: (pack: unknown) => ThemePack;
+}
+
+export function useTheme(): ThemeContextValue {
+  const value = getContext<ThemeContextValue>("tresor-theme");
+  if (!value) throw new Error("useTheme must be used inside ThemeProvider");
+  return value;
+}
+{{end}}
+
+{{define "svelte_theme_provider"}}<script lang="ts">
+  import { onMount, setContext, untrack } from "svelte";
+  import type { Snippet } from "svelte";
+  import { defaultThemeId, defaultThemePacks } from "./themes";
+  import { resolveVariant, validateThemePack } from "./theme-runtime";
+  import type { ResolvedTheme, ThemePack } from "./theme-runtime";
+  import { theme as fallbackTheme } from "./theme";
+  import type { ColorMode, Theme } from "./theme";
+  import type { ThemeContextValue } from "./theme-context";
+
+  let {
+    children,
+    themes = defaultThemePacks,
+    themeId = defaultThemeId,
+    mode = "system",
+    storageKey = undefined,
+    onThemeChange = undefined,
+  }: {
+    children: Snippet;
+    themes?: ThemePack[];
+    themeId?: string;
+    mode?: string;
+    storageKey?: string;
+    onThemeChange?: (theme: ResolvedTheme) => void;
+  } = $props();
+
+  let packs = $state<ThemePack[]>(untrack(() => themes));
+  let activeThemeId = $state(untrack(() => themeId));
+  let activeMode = $state(untrack(() => mode));
+  let systemDark = $state(false);
+
+  const pack = $derived(packs.find((item) => item.id === activeThemeId) ?? packs[0]);
+  const resolved = $derived(pack ? { pack, ...resolveVariant(pack, activeMode, systemDark) } : null);
+  const activeTheme = $derived(
+    (resolved ? { ...resolved.tokens, mode: resolved.variant } : fallbackTheme) as unknown as Theme,
+  );
+  const systemMode = $derived((systemDark ? "dark" : "light") as ColorMode);
+  const scopeStyle = $derived(
+    "display: contents;" +
+      (resolved
+        ? Object.entries(resolved.tokens.cssVars)
+            .map(([key, value]) => `${key}: ${value};`)
+            .join("")
+        : ""),
+  );
+
+  onMount(() => {
+    if (typeof window === "undefined") return;
+    let media: MediaQueryList | null = null;
+    const update = (matches: boolean) => setMatches(matches);
+    const setMatches = (matches: boolean) => {
+      systemDark = matches;
+    };
+    if (typeof window.matchMedia === "function") {
+      media = window.matchMedia("(prefers-color-scheme: dark)");
+      setMatches(media.matches);
+      media.addEventListener("change", (event) => update(event.matches));
+    }
+    if (storageKey && window.localStorage) {
+      try {
+        const saved = JSON.parse(window.localStorage.getItem(storageKey) || "null") as {
+          themeId?: string;
+          mode?: string;
+        } | null;
+        if (saved?.themeId && packs.some((item) => item.id === saved.themeId)) activeThemeId = saved.themeId;
+        if (saved?.mode) activeMode = saved.mode;
+      } catch {
+        // ignore malformed storage
+      }
+    }
+    return () => {
+      // no-op cleanup; matchMedia listener is tied to component lifetime
+    };
+  });
+
+  $effect(() => {
+    if (!storageKey || typeof window === "undefined" || !window.localStorage) return;
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify({ themeId: activeThemeId, mode: activeMode }));
+    } catch {
+      // ignore storage errors
+    }
+  });
+
+  $effect(() => {
+    if (!resolved || !onThemeChange) return;
+    onThemeChange({
+      themeId: resolved.pack.id,
+      themeName: resolved.pack.name || resolved.pack.id,
+      pack: resolved.pack,
+      variant: resolved.variant,
+      mode: activeMode,
+      scheme: resolved.scheme,
+      tokens: resolved.tokens,
+    });
+  });
+
+  function setTheme(nextThemeId: string, nextMode?: string) {
+    if (!packs.some((item) => item.id === nextThemeId)) return;
+    activeThemeId = nextThemeId;
+    if (nextMode !== undefined) activeMode = nextMode;
+  }
+
+  function setMode(nextMode: string) {
+    activeMode = nextMode;
+  }
+
+  function registerTheme(value: unknown): ThemePack {
+    const next = validateThemePack(value);
+    packs = packs.some((item) => item.id === next.id)
+      ? packs.map((item) => (item.id === next.id ? next : item))
+      : [...packs, next];
+    return next;
+  }
+
+  const context: ThemeContextValue = {
+    get theme() {
+      return activeTheme;
+    },
+    get mode() {
+      return resolved ? (resolved.variant as ColorMode) : systemMode;
+    },
+    get systemMode() {
+      return systemMode;
+    },
+    get themeId() {
+      return resolved?.pack.id ?? activeThemeId;
+    },
+    get themeName() {
+      return resolved?.pack.name ?? "";
+    },
+    get variant() {
+      return resolved?.variant ?? "";
+    },
+    get scheme() {
+      return resolved?.scheme ?? "light";
+    },
+    get tokens() {
+      return resolved?.tokens ?? (fallbackTheme as unknown as ResolvedTheme["tokens"]);
+    },
+    get packs() {
+      return packs;
+    },
+    setTheme,
+    setMode,
+    setVariant: setMode,
+    registerTheme,
+  };
+  setContext("tresor-theme", context);
+</script>
+
+<div
+  class="trs-theme-scope"
+  data-tresor-theme={resolved?.pack.id ?? ""}
+  data-tresor-scheme={resolved?.scheme ?? ""}
+  style={scopeStyle}
+>
+  {@render children()}
+</div>
+{{end}}

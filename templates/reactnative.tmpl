@@ -1472,6 +1472,8 @@ export function Diagnostics({
 
 {{define "rn_index"}}export { ThemeProvider, useTheme } from "./ThemeProvider";
 export type { ThemeContextValue, ThemeProviderProps } from "./ThemeProvider";
+export { defaultThemePacks, defaultThemeId, validateThemePack } from "./theme-packs";
+export type { ThemePack, ThemeVariant, ThemeTokens } from "./theme-packs";
 export { Button } from "./Button";
 export type { ButtonProps, ButtonSize, ButtonVariant } from "./Button";
 export { Input } from "./Input";
@@ -1533,30 +1535,124 @@ export type { IconName } from "./icons";
 export type { Theme, ColorMode, SpacingToken, RadiusToken, TextStyleToken } from "./theme";
 {{end}}
 
-{{define "rn_theme_provider"}}import { createContext, useContext } from "react";
+{{define "rn_theme_provider"}}import { createContext, useContext, useState } from "react";
 import type { ReactNode } from "react";
 import { useColorScheme } from "react-native";
-import { themes } from "./theme";
+import { defaultThemeId, defaultThemePacks, validateThemePack } from "./theme-packs";
+import type { ThemePack, ThemeTokens } from "./theme-packs";
 import type { ColorMode, Theme } from "./theme";
 
 export interface ThemeContextValue {
   theme: Theme;
   mode: ColorMode;
   systemMode: ColorMode;
+  themeId: string;
+  themeName: string;
+  variant: string;
+  scheme: string;
+  tokens: ThemeTokens;
+  packs: ThemePack[];
+  setTheme: (themeId: string, mode?: string) => void;
+  setMode: (mode: string) => void;
+  setVariant: (variant: string) => void;
+  registerTheme: (pack: unknown) => ThemePack;
+  loadTheme: (url: string) => Promise<ThemePack>;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export interface ThemeProviderProps {
-  mode?: ColorMode;
+  mode?: string;
+  themeId?: string;
+  themes?: ThemePack[];
   children: ReactNode;
+  onThemeChange?: (theme: { themeId: string; variant: string; scheme: string; tokens: ThemeTokens }) => void;
 }
 
-export function ThemeProvider({ mode, children }: ThemeProviderProps) {
+function resolveVariant(pack: ThemePack, mode: string | undefined, scheme: string): { variant: string; scheme: string; tokens: ThemeTokens } {
+  let requested = mode || "system";
+  if (requested === "system") requested = scheme;
+  if (requested === "light" || requested === "dark") {
+    let fallback: string | null = null;
+    for (const [name, candidate] of Object.entries(pack.variants)) {
+      if (candidate.scheme !== requested) continue;
+      if (candidate.default) return { variant: name, scheme: candidate.scheme, tokens: candidate.tokens };
+      if (fallback === null) fallback = name;
+    }
+    if (fallback !== null) {
+      const chosen = pack.variants[fallback];
+      return { variant: fallback, scheme: chosen.scheme, tokens: chosen.tokens };
+    }
+  }
+  const direct = pack.variants[requested];
+  if (direct) return { variant: requested, scheme: direct.scheme || "light", tokens: direct.tokens };
+  for (const [name, candidate] of Object.entries(pack.variants)) {
+    if (candidate.default) return { variant: name, scheme: candidate.scheme || "light", tokens: candidate.tokens };
+  }
+  const first = Object.keys(pack.variants)[0];
+  return { variant: first, scheme: pack.variants[first].scheme || "light", tokens: pack.variants[first].tokens };
+}
+
+export function ThemeProvider({
+  mode = "system",
+  themeId = defaultThemeId,
+  themes = defaultThemePacks,
+  children,
+  onThemeChange,
+}: ThemeProviderProps) {
   const system = useColorScheme();
-  const systemMode: ColorMode = system === "dark" ? {{.darkMode}} : {{.lightMode}};
-  const resolved: ColorMode = mode ?? systemMode;
-  const value: ThemeContextValue = { theme: themes[resolved], mode: resolved, systemMode };
+  const scheme = system === "dark" ? "dark" : "light";
+  const systemMode = (system === "dark" ? {{.darkMode}} : {{.lightMode}}) as ColorMode;
+  const [packs, setPacks] = useState<ThemePack[]>(themes);
+  const [activeThemeId, setActiveThemeId] = useState<string>(themeId);
+  const [activeMode, setActiveMode] = useState<string>(mode);
+  const pack = packs.find((item) => item.id === activeThemeId) ?? packs[0];
+  const resolved = pack ? resolveVariant(pack, activeMode, scheme) : null;
+  const activeTheme = (
+    resolved ? { ...resolved.tokens, mode: resolved.variant } : {}
+  ) as unknown as Theme;
+  const value: ThemeContextValue = {
+    theme: activeTheme,
+    mode: (resolved?.variant ?? systemMode) as ColorMode,
+    systemMode,
+    themeId: resolved ? pack.id : activeThemeId,
+    themeName: pack?.name ?? "",
+    variant: resolved?.variant ?? "",
+    scheme: resolved?.scheme ?? scheme,
+    tokens: resolved?.tokens ?? ({} as ThemeTokens),
+    packs,
+    setTheme: (nextThemeId: string, nextMode?: string) => {
+      if (!packs.some((item) => item.id === nextThemeId)) return;
+      setActiveThemeId(nextThemeId);
+      if (nextMode !== undefined) setActiveMode(nextMode);
+    },
+    setMode: (nextMode: string) => setActiveMode(nextMode),
+    setVariant: (nextVariant: string) => setActiveMode(nextVariant),
+    registerTheme: (raw: unknown) => {
+      const next = validateThemePack(raw);
+      setPacks((current) =>
+        current.some((item) => item.id === next.id)
+          ? current.map((item) => (item.id === next.id ? next : item))
+          : [...current, next],
+      );
+      return next;
+    },
+    loadTheme: async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Failed to load theme: " + response.status);
+      const raw = await response.json();
+      const next = validateThemePack(raw);
+      setPacks((current) =>
+        current.some((item) => item.id === next.id)
+          ? current.map((item) => (item.id === next.id ? next : item))
+          : [...current, next],
+      );
+      return next;
+    },
+  };
+  if (resolved && onThemeChange) {
+    onThemeChange({ themeId: pack.id, variant: resolved.variant, scheme: resolved.scheme, tokens: resolved.tokens });
+  }
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

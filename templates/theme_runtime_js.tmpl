@@ -1,0 +1,261 @@
+{{define "theme_runtime_js"}}(function (global) {
+  "use strict";
+  var DEFAULT_STORAGE_KEY = "tresor-theme";
+
+  function isObject(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function validatePack(value) {
+    if (!isObject(value) || value.schema !== 1) throw new Error("Theme pack requires schema 1");
+    if (typeof value.id !== "string" || !value.id.trim()) throw new Error("Theme pack requires an id");
+    if (!isObject(value.variants) || Object.keys(value.variants).length === 0) throw new Error("Theme pack requires variants");
+    for (var name in value.variants) {
+      var variant = value.variants[name];
+      if (!isObject(variant) || !isObject(variant.tokens) || !isObject(variant.tokens.cssVars)) {
+        throw new Error("Theme pack variant " + name + " requires tokens.cssVars");
+      }
+      for (var key in variant.tokens.cssVars) {
+        var token = variant.tokens.cssVars[key];
+        if (key.indexOf("--trs-") !== 0 || typeof token !== "string" || /[;{}]/.test(token) || /[\u0000-\u001f]/.test(token)) {
+          throw new Error("Unsafe theme token: " + key);
+        }
+      }
+    }
+    return value;
+  }
+
+  function resolveVariant(pack, mode, systemDark) {
+    var requested = mode || "system";
+    if (requested === "system") requested = systemDark ? "dark" : "light";
+    if (pack.variants[requested]) {
+      var direct = pack.variants[requested];
+      return { variant: requested, scheme: direct.scheme || "light", tokens: direct.tokens };
+    }
+    var names = Object.keys(pack.variants);
+    if (requested === "light" || requested === "dark") {
+      var fallback = null;
+      for (var i = 0; i < names.length; i++) {
+        var candidate = pack.variants[names[i]];
+        if ((candidate.scheme || "light") !== requested) continue;
+        if (candidate["default"]) return { variant: names[i], scheme: candidate.scheme || "light", tokens: candidate.tokens };
+        if (!fallback) fallback = names[i];
+      }
+      if (fallback) {
+        var chosen = pack.variants[fallback];
+        return { variant: fallback, scheme: chosen.scheme || "light", tokens: chosen.tokens };
+      }
+    }
+    for (var j = 0; j < names.length; j++) {
+      if (pack.variants[names[j]]["default"]) {
+        var def = pack.variants[names[j]];
+        return { variant: names[j], scheme: def.scheme || "light", tokens: def.tokens };
+      }
+    }
+    var first = pack.variants[names[0]];
+    return { variant: names[0], scheme: first.scheme || "light", tokens: first.tokens };
+  }
+
+  function createRuntime() {
+    var packs = new Map();
+    var listeners = new Set();
+    var active = null;
+    var last = null;
+    var root = null;
+    var storageKey = DEFAULT_STORAGE_KEY;
+    var tracked = [];
+    var initialized = false;
+    var mediaListener = null;
+
+    function systemDark() {
+      return typeof global.matchMedia === "function" && global.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+
+    function targetRoot() {
+      if (root) return root;
+      if (typeof document === "undefined") return null;
+      return document.body || document.documentElement;
+    }
+
+    function clearVars(element) {
+      for (var i = 0; i < tracked.length; i++) element.style.removeProperty(tracked[i]);
+      tracked = [];
+    }
+
+    function notify(snapshot) {
+      listeners.forEach(function (listener) {
+        try { listener(snapshot); } catch (error) {}
+      });
+    }
+
+    function persist() {
+      if (!storageKey || typeof global.localStorage === "undefined" || !active) return;
+      try { global.localStorage.setItem(storageKey, JSON.stringify(active)); } catch (error) {}
+    }
+
+    function apply() {
+      last = null;
+      if (!active) return null;
+      var pack = packs.get(active.themeId);
+      if (!pack) return null;
+      var resolved = resolveVariant(pack, active.mode, systemDark());
+      var element = targetRoot();
+      if (element) {
+        clearVars(element);
+        for (var key in resolved.tokens.cssVars) {
+          element.style.setProperty(key, resolved.tokens.cssVars[key]);
+          tracked.push(key);
+        }
+        element.setAttribute("data-tresor-theme", pack.id);
+        element.setAttribute("data-tresor-scheme", resolved.scheme);
+      }
+      last = {
+        themeId: pack.id,
+        themeName: pack.name || pack.id,
+        pack: pack,
+        variant: resolved.variant,
+        mode: active.mode,
+        scheme: resolved.scheme,
+        tokens: resolved.tokens
+      };
+      notify(last);
+      return last;
+    }
+
+    function registerTheme(value) {
+      var pack = validatePack(value);
+      packs.set(pack.id, pack);
+      if (!active) active = { themeId: pack.id, mode: "system" };
+      apply();
+      return pack;
+    }
+
+    function setTheme(themeId, mode) {
+      if (!packs.has(themeId)) return null;
+      active = { themeId: themeId, mode: mode === undefined ? (active && active.mode) || "system" : mode };
+      persist();
+      return apply();
+    }
+
+    function setMode(mode) {
+      if (!active) {
+        var first = packs.keys().next().value;
+        if (!first) return null;
+        active = { themeId: first, mode: mode };
+      } else {
+        active = { themeId: active.themeId, mode: mode };
+      }
+      persist();
+      return apply();
+    }
+
+    function loadTheme(url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) throw new Error("Failed to load theme: " + response.status);
+        return response.json();
+      }).then(registerTheme);
+    }
+
+    function loadThemes(url) {
+      return fetch(url).then(function (response) {
+        if (!response.ok) throw new Error("Failed to load themes: " + response.status);
+        return response.json();
+      }).then(function (list) {
+        if (!Array.isArray(list)) throw new Error("Themes response must be an array");
+        list.forEach(registerTheme);
+        return list;
+      });
+    }
+
+    function init(options) {
+      options = options || {};
+      if (initialized) return api;
+      initialized = true;
+      if (options.root) root = options.root;
+      if (options.storageKey !== undefined) storageKey = options.storageKey;
+      if (options.onChange) listeners.add(options.onChange);
+      if (typeof global.matchMedia === "function") {
+        var media = global.matchMedia("(prefers-color-scheme: dark)");
+        mediaListener = function () { if (active && active.mode === "system") apply(); };
+        if (media.addEventListener) media.addEventListener("change", mediaListener);
+      }
+      var restored = null;
+      if (storageKey && typeof global.localStorage !== "undefined") {
+        try { restored = JSON.parse(global.localStorage.getItem(storageKey) || "null"); } catch (error) {}
+      }
+      var incoming = options.packs || [];
+      for (var i = 0; i < incoming.length; i++) {
+        try {
+          var pack = validatePack(incoming[i]);
+          packs.set(pack.id, pack);
+        } catch (error) {
+          if (options.onError) options.onError(error);
+        }
+      }
+      var themeId = restored && packs.has(restored.themeId) ? restored.themeId : (options.defaultThemeId || options.themeId || packs.keys().next().value);
+      if (!themeId || !packs.has(themeId)) return api;
+      var mode = restored && restored.themeId === themeId && restored.mode ? restored.mode : (options.defaultMode || options.mode || "system");
+      active = { themeId: themeId, mode: mode };
+      apply();
+      return api;
+    }
+
+    var api = {
+      init: init,
+      registerTheme: registerTheme,
+      setTheme: setTheme,
+      setMode: setMode,
+      setVariant: setMode,
+      getActive: function () { return last; },
+      getTheme: function () { return active ? active.themeId : null; },
+      getMode: function () { return active ? active.mode : null; },
+      getThemes: function () { return Array.from(packs.values()); },
+      subscribe: function (listener) {
+        listeners.add(listener);
+        return function () { listeners.delete(listener); };
+      },
+      loadTheme: loadTheme,
+      loadThemes: loadThemes,
+      apply: apply,
+      destroy: function () {
+        if (mediaListener && typeof global.matchMedia === "function") {
+          try { global.matchMedia("(prefers-color-scheme: dark)").removeEventListener("change", mediaListener); } catch (error) {}
+        }
+        var element = targetRoot();
+        if (element) clearVars(element);
+        listeners.clear();
+      }
+    };
+    return api;
+  }
+
+  var singleton = createRuntime();
+  var exports = {
+    createRuntime: createRuntime,
+    validatePack: validatePack,
+    resolveVariant: resolveVariant,
+    init: singleton.init,
+    registerTheme: singleton.registerTheme,
+    setTheme: singleton.setTheme,
+    setMode: singleton.setMode,
+    setVariant: singleton.setMode,
+    getActive: singleton.getActive,
+    getTheme: singleton.getTheme,
+    getMode: singleton.getMode,
+    getThemes: singleton.getThemes,
+    subscribe: singleton.subscribe,
+    loadTheme: singleton.loadTheme,
+    loadThemes: singleton.loadThemes,
+    apply: singleton.apply,
+    destroy: singleton.destroy
+  };
+  global.TresorTheme = exports;
+  if (global.TRESOR_THEME_PACKS && !global.TRESOR_THEME_DISABLE_AUTO_INIT) {
+    try {
+      singleton.init({ packs: global.TRESOR_THEME_PACKS, defaultThemeId: global.TRESOR_DEFAULT_THEME_ID });
+    } catch (error) {
+      if (global.console && console.error) console.error(error);
+    }
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+{{end}}

@@ -249,6 +249,76 @@ fn example() -> impl IntoElement {
 - `Theme` exposes palette, semantic colors, spacing, radii, border widths, typography, text styles, shadows, motion, z-index, and breakpoints.
 - GPUI 0.3.0 tracks recent Rust toolchains; compile verification used Rust 1.101.0, because Rust 1.95.0 fails inside upstream `gpui`/`gpui-macros`.
 
+## Runtime themes
+
+Generated targets ship token-driven components plus a versioned runtime theme pack format. One YAML theme becomes one `ThemePack` JSON with any number of variants. Apps can bundle several packs and switch theme and variant at runtime without regenerating CSS.
+
+```sh
+go run . generate all --theme catppuccin.yaml --theme ember.yaml --out generated
+```
+
+`--theme` may be repeated. The first theme is the default unless `--default-theme <id>` is passed. Duplicate theme ids are rejected. Theme ids come from the YAML top-level `name`, lowercased and hyphenated.
+
+Generated assets in every target:
+
+- `themes/<id>.json` — portable theme pack with schema `1`, variants, structured tokens, and whitelisted `--trs-*` CSS variables.
+- `themes.json` — array of all generated packs for the target.
+- Web targets add `theme-runtime.js` (global `TresorTheme`) and `themes.js` (inline pack registry for static hosting).
+- React and Svelte add `ThemeProvider`, `useTheme`, `themes.ts`, and `theme-runtime.ts`.
+- React Native and Expo add `theme-packs.ts` and a runtime `ThemeProvider` with `registerTheme` and `loadTheme`.
+- GPUI adds `ThemeRegistry` with `with_defaults()`, `register_pack()`, `set_theme()`, `set_mode()`, and `active()`.
+
+### Web runtime API
+
+`theme-runtime.js` exposes `window.TresorTheme`:
+
+```js
+TresorTheme.setTheme("catppuccin", "mocha");
+TresorTheme.setMode("system"); // light, dark, system, or any variant id
+TresorTheme.registerTheme(pack); // validates before applying
+await TresorTheme.loadTheme("/themes/ember.json");
+const active = TresorTheme.getActive(); // { themeId, variant, scheme, tokens, ... }
+TresorTheme.subscribe((theme) => { /* update UI */ });
+```
+
+- `setTheme(themeId, mode?)` and `setMode(mode)` update CSS variables on the scope root (default `document.body`), set `data-tresor-theme` / `data-tresor-scheme`, persist to `localStorage` under `tresor-theme`, and notify subscribers.
+- `system` resolves each pack's default light/dark variant and follows `prefers-color-scheme`.
+- `init({ root, packs, defaultThemeId, defaultMode, storageKey, onChange })` creates or configures runtime behavior. A scoped `root` element allows different themes in different subtrees.
+- Validation rejects wrong schemas, missing variants, unsafe token keys, and values containing CSS injection characters.
+- Async `loadTheme` / `loadThemes` keep the current theme on failure.
+
+### React and Svelte providers
+
+```tsx
+import { ThemeProvider, useTheme, defaultThemePacks, defaultThemeId } from "./design-system";
+
+<ThemeProvider themes={defaultThemePacks} themeId={defaultThemeId} mode="system" storageKey="app-theme">
+  <App />
+</ThemeProvider>;
+
+function App() {
+  const { theme, themeId, variant, setTheme, setMode, registerTheme } = useTheme();
+  return <button onClick={() => setTheme("ember", "dark")}>{themeId} / {variant}</button>;
+}
+```
+
+`ThemeProvider` renders a `display: contents` scope element with CSS variables for the resolved variant, so multiple themes can also be scoped to different containers. `useTheme()` returns `theme`, `mode`, `systemMode`, `themeId`, `themeName`, `variant`, `scheme`, `tokens`, `packs`, `setTheme`, `setMode` / `setVariant`, and `registerTheme`.
+
+### React Native and Expo
+
+`ThemeProvider` accepts `themes`, `themeId`, and `mode`; `useTheme()` returns the active tokens plus `setTheme`, `setMode` / `setVariant`, `registerTheme`, and `loadTheme(url)`. The previous static `themes` export and `mode="mocha"` usage remain supported for the default pack.
+
+### GPUI
+
+```rust
+let mut registry = ThemeRegistry::with_defaults();
+registry.set_theme("catppuccin", Some("mocha"));
+registry.set_mode("dark");
+let theme = registry.active_owned().unwrap();
+```
+
+Hosts register additional `RegisteredTheme` packs and call `cx.notify()` after switching. Pack color tokens are resolved from the runtime registry; spacing, radii, typography, shadows, and motion in GPUI continue to come from the generated default pack schema.
+
 ## Theme file
 
 `tresor.yaml` uses schema version `1`. Unknown fields and duplicate keys are errors. Diagnostics include file, line, column, and token path.
@@ -424,7 +494,9 @@ Thirty-nine editor-oriented icons ship with every target (for example `terminal`
 
 Every generated artifact is rendered with Go's standard `text/template` engine from embedded `.tmpl` files under `templates/`:
 
-- `web.tmpl` renders `styles.css` from looped token data plus the shared component CSS.
+- `web.tmpl` renders `styles.css` from looped token data plus the shared component CSS and `trs-theme-scope` wrapper utility.
+- `theme_runtime_js.tmpl`, `theme_runtime_ts.tmpl`, `theme_assets.tmpl`, and `web_theme_provider.tmpl` render theme packs, runtime loaders, and React/Svelte providers.
+- `gpui_registry.tmpl` renders the GPUI runtime theme registry.
 - `htmx_examples.tmpl` renders the Catppuccin editor showcase, flavor switcher, and inline Lucide sprite.
 - `ts_theme.tmpl`, `rn_theme.tmpl`, and `gpui_theme.tmpl` render theme modules from precomputed token rows.
 - `react.tmpl`, `svelte.tmpl`, `reactnative.tmpl`, and `gpui.tmpl` render component source files.

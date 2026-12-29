@@ -1,0 +1,309 @@
+{{define "theme_runtime_ts"}}export interface ThemeTokens {
+  palette: Record<string, string>;
+  colors: Record<string, string>;
+  spacing: Record<string, number>;
+  radii: Record<string, number>;
+  borderWidths: Record<string, number>;
+  typography: {
+    families: Record<string, string>;
+    sizes: Record<string, number>;
+    weights: Record<string, number>;
+    lineHeights: Record<string, number>;
+    letterSpacings: Record<string, number>;
+  };
+  textStyles: Record<
+    string,
+    { fontFamily: string; fontSize: number; fontWeight: string; lineHeight: number; letterSpacing: number }
+  >;
+  shadows: Record<string, { boxShadow: string }>;
+  shadowDefs: Record<string, { x: number; y: number; blur: number; spread: number; color: string }>;
+  motion: { durations: Record<string, number>; easings: Record<string, number[]> };
+  zIndex: Record<string, number>;
+  breakpoints: Record<string, number>;
+  cssVars: Record<string, string>;
+}
+
+export interface ThemeVariant {
+  scheme: string;
+  default?: boolean;
+  tokens: ThemeTokens;
+}
+
+export interface ThemePack {
+  schema: number;
+  id: string;
+  name: string;
+  variants: Record<string, ThemeVariant>;
+}
+
+export interface ResolvedTheme {
+  themeId: string;
+  themeName: string;
+  pack: ThemePack;
+  variant: string;
+  mode: string;
+  scheme: string;
+  tokens: ThemeTokens;
+}
+
+export interface ThemeRuntimeOptions {
+  packs?: ThemePack[];
+  defaultThemeId?: string;
+  defaultMode?: string;
+  root?: HTMLElement | null;
+  storageKey?: string;
+  onChange?: (theme: ResolvedTheme) => void;
+  onError?: (error: unknown) => void;
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function validateThemePack(value: unknown): ThemePack {
+  if (!isObject(value) || value.schema !== 1) throw new Error("Theme pack requires schema 1");
+  if (typeof value.id !== "string" || !value.id.trim()) throw new Error("Theme pack requires an id");
+  if (!isObject(value.variants) || Object.keys(value.variants).length === 0) {
+    throw new Error("Theme pack requires variants");
+  }
+  for (const [name, variant] of Object.entries(value.variants)) {
+    if (!isObject(variant) || !isObject(variant.tokens) || !isObject(variant.tokens.cssVars)) {
+      throw new Error("Theme pack variant " + name + " requires tokens.cssVars");
+    }
+    for (const [key, token] of Object.entries(variant.tokens.cssVars)) {
+      if (
+        !key.startsWith("--trs-") ||
+        typeof token !== "string" ||
+        /[;{}]/.test(token) ||
+        /[\u0000-\u001f]/.test(token)
+      ) {
+        throw new Error("Unsafe theme token: " + key);
+      }
+    }
+  }
+  return value as unknown as ThemePack;
+}
+
+export function resolveVariant(
+  pack: ThemePack,
+  mode: string | undefined,
+  systemDark: boolean,
+): { variant: string; scheme: string; tokens: ThemeTokens } {
+  let requested = mode || "system";
+  if (requested === "system") requested = systemDark ? "dark" : "light";
+  const direct = pack.variants[requested];
+  if (direct) return { variant: requested, scheme: direct.scheme || "light", tokens: direct.tokens };
+  const names = Object.keys(pack.variants);
+  if (requested === "light" || requested === "dark") {
+    let fallback: string | null = null;
+    for (const name of names) {
+      const candidate = pack.variants[name];
+      if ((candidate.scheme || "light") !== requested) continue;
+      if (candidate.default) return { variant: name, scheme: candidate.scheme || "light", tokens: candidate.tokens };
+      if (fallback === null) fallback = name;
+    }
+    if (fallback !== null) {
+      const chosen = pack.variants[fallback];
+      return { variant: fallback, scheme: chosen.scheme || "light", tokens: chosen.tokens };
+    }
+  }
+  for (const name of names) {
+    if (pack.variants[name].default) {
+      const chosen = pack.variants[name];
+      return { variant: name, scheme: chosen.scheme || "light", tokens: chosen.tokens };
+    }
+  }
+  const first = pack.variants[names[0]];
+  return { variant: names[0], scheme: first.scheme || "light", tokens: first.tokens };
+}
+
+export function cssVariablesForTheme(pack: ThemePack, mode: string | undefined, systemDark: boolean): Record<string, string> {
+  return resolveVariant(pack, mode, systemDark).tokens.cssVars;
+}
+
+export class ThemeRuntime {
+  private packs = new Map<string, ThemePack>();
+  private listeners = new Set<(theme: ResolvedTheme) => void>();
+  private active: { themeId: string; mode: string } | null = null;
+  private root: HTMLElement | null = null;
+  private storageKey = "tresor-theme";
+  private tracked: string[] = [];
+  private last: ResolvedTheme | null = null;
+
+  constructor(options: ThemeRuntimeOptions = {}) {
+    if (options.root) this.root = options.root;
+    if (options.storageKey !== undefined) this.storageKey = options.storageKey;
+    if (options.onChange) this.listeners.add(options.onChange);
+    let restored: { themeId?: string; mode?: string } | null = null;
+    if (this.storageKey && typeof window !== "undefined" && window.localStorage) {
+      try {
+        restored = JSON.parse(window.localStorage.getItem(this.storageKey) || "null");
+      } catch {
+        restored = null;
+      }
+    }
+    for (const raw of options.packs ?? []) {
+      try {
+        const pack = validateThemePack(raw);
+        this.packs.set(pack.id, pack);
+      } catch (error) {
+        if (options.onError) options.onError(error);
+      }
+    }
+    const themeId =
+      restored && restored.themeId && this.packs.has(restored.themeId)
+        ? restored.themeId
+        : options.defaultThemeId || this.packs.keys().next().value;
+    if (themeId && this.packs.has(themeId)) {
+      this.active = {
+        themeId,
+        mode:
+          restored && restored.themeId === themeId && restored.mode
+            ? restored.mode
+            : options.defaultMode || "system",
+      };
+      this.apply();
+    }
+  }
+
+  private systemDark(): boolean {
+    return typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)").matches
+      : false;
+  }
+
+  private targetRoot(): HTMLElement | null {
+    if (this.root) return this.root;
+    if (typeof document === "undefined") return null;
+    return document.body || document.documentElement;
+  }
+
+  private persist(): void {
+    if (!this.storageKey || typeof window === "undefined" || !window.localStorage || !this.active) return;
+    try {
+      window.localStorage.setItem(this.storageKey, JSON.stringify(this.active));
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  registerTheme(value: unknown): ThemePack {
+    const pack = validateThemePack(value);
+    this.packs.set(pack.id, pack);
+    if (!this.active) this.active = { themeId: pack.id, mode: "system" };
+    this.apply();
+    return pack;
+  }
+
+  setTheme(themeId: string, mode?: string): ResolvedTheme | null {
+    if (!this.packs.has(themeId)) return null;
+    this.active = {
+      themeId,
+      mode: mode === undefined ? this.active?.mode ?? "system" : mode,
+    };
+    this.persist();
+    return this.apply();
+  }
+
+  setMode(mode: string): ResolvedTheme | null {
+    if (!this.active) {
+      const first = this.packs.keys().next().value;
+      if (!first) return null;
+      this.active = { themeId: first, mode };
+    } else {
+      this.active = { themeId: this.active.themeId, mode };
+    }
+    this.persist();
+    return this.apply();
+  }
+
+  setVariant(mode: string): ResolvedTheme | null {
+    return this.setMode(mode);
+  }
+
+  apply(): ResolvedTheme | null {
+    if (!this.active) return null;
+    const pack = this.packs.get(this.active.themeId);
+    if (!pack) return null;
+    const resolved = resolveVariant(pack, this.active.mode, this.systemDark());
+    const element = this.targetRoot();
+    if (element) {
+      for (const key of this.tracked) element.style.removeProperty(key);
+      this.tracked = [];
+      for (const [key, token] of Object.entries(resolved.tokens.cssVars)) {
+        element.style.setProperty(key, token);
+        this.tracked.push(key);
+      }
+      element.setAttribute("data-tresor-theme", pack.id);
+      element.setAttribute("data-tresor-scheme", resolved.scheme);
+    }
+    this.last = {
+      themeId: pack.id,
+      themeName: pack.name || pack.id,
+      pack,
+      variant: resolved.variant,
+      mode: this.active.mode,
+      scheme: resolved.scheme,
+      tokens: resolved.tokens,
+    };
+    for (const listener of this.listeners) {
+      try {
+        listener(this.last);
+      } catch {
+        // ignore listener errors
+      }
+    }
+    return this.last;
+  }
+
+  getActive(): ResolvedTheme | null {
+    return this.last;
+  }
+
+  getTheme(): string | null {
+    return this.active?.themeId ?? null;
+  }
+
+  getMode(): string | null {
+    return this.active?.mode ?? null;
+  }
+
+  getThemes(): ThemePack[] {
+    return Array.from(this.packs.values());
+  }
+
+  subscribe(listener: (theme: ResolvedTheme) => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  async loadTheme(url: string): Promise<ThemePack> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Failed to load theme: " + response.status);
+    return this.registerTheme(await response.json());
+  }
+
+  async loadThemes(url: string): Promise<ThemePack[]> {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error("Failed to load themes: " + response.status);
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Themes response must be an array");
+    return data.map((item) => this.registerTheme(item));
+  }
+
+  destroy(): void {
+    const element = this.targetRoot();
+    if (element) {
+      for (const key of this.tracked) element.style.removeProperty(key);
+    }
+    this.tracked = [];
+    this.listeners.clear();
+  }
+}
+
+export function createThemeRuntime(options: ThemeRuntimeOptions = {}): ThemeRuntime {
+  return new ThemeRuntime(options);
+}
+{{end}}

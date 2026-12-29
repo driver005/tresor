@@ -16,6 +16,144 @@ func (g gpuiTarget) description() string {
 }
 
 func (g gpuiTarget) generate(t theme) ([]outputFile, error) {
+	return g.generateBatch([]theme{t}, (packer{}).id(t))
+}
+
+type gpuiRegistryVariant struct {
+	key        string
+	keyJson    string
+	schemeJson string
+	enumName   string
+	colorInits []map[string]string
+}
+
+type gpuiRegistryPack struct {
+	idJson             string
+	nameJson           string
+	defaultVariantJson string
+	variants           []gpuiRegistryVariant
+}
+
+type gpuiRegistryData struct {
+	packs         []gpuiRegistryPack
+	defaultIdJson string
+}
+
+func (v gpuiRegistryVariant) view() map[string]any {
+	return map[string]any{
+		"keyJson": v.keyJson, "schemeJson": v.schemeJson, "enumName": v.enumName, "colorInits": v.colorInits,
+	}
+}
+
+func (p gpuiRegistryPack) view() map[string]any {
+	variants := make([]map[string]any, 0, len(p.variants))
+	for _, item := range p.variants {
+		variants = append(variants, item.view())
+	}
+	return map[string]any{
+		"idJson": p.idJson, "nameJson": p.nameJson, "defaultVariantJson": p.defaultVariantJson, "variants": variants,
+	}
+}
+
+func (d gpuiRegistryData) view() map[string]any {
+	packs := make([]map[string]any, 0, len(d.packs))
+	for _, pack := range d.packs {
+		packs = append(packs, pack.view())
+	}
+	return map[string]any{"packs": packs, "defaultIdJson": d.defaultIdJson}
+}
+
+func (g gpuiTarget) registryData(batch themeBatch) gpuiRegistryData {
+	c := codegen{}
+	defaultTheme := batch.defaultTheme()
+	defaultPack := batch.defaultPack()
+	enumByVariant := make(map[string]string)
+	for _, variantName := range defaultTheme.variants.order {
+		enumByVariant[variantName] = g.rustEnumName(variantName)
+	}
+	lightEnum := "DEFAULT"
+	darkEnum := "DEFAULT"
+	if name, ok := defaultTheme.defaultVariant("light"); ok {
+		lightEnum = enumByVariant[name]
+	}
+	if name, ok := defaultTheme.defaultVariant("dark"); ok {
+		darkEnum = enumByVariant[name]
+	}
+	if lightEnum == "DEFAULT" && len(defaultTheme.variants.order) > 0 {
+		lightEnum = enumByVariant[defaultTheme.variants.order[0]]
+	}
+	if darkEnum == "DEFAULT" {
+		darkEnum = lightEnum
+	}
+	data := gpuiRegistryData{defaultIdJson: c.tsString(batch.defaultId)}
+	for _, pack := range batch.packs {
+		reg := gpuiRegistryPack{idJson: c.tsString(pack.id), nameJson: c.tsString(pack.name)}
+		defaultVariant := ""
+		firstVariant := ""
+		for _, variantName := range defaultTheme.variants.order {
+			variant, ok := pack.variants[variantName]
+			if !ok {
+				continue
+			}
+			if firstVariant == "" {
+				firstVariant = variantName
+			}
+			if variant.isDefault && defaultVariant == "" {
+				defaultVariant = variantName
+			}
+			if defaultVariant == "" && variant.scheme == "light" {
+				defaultVariant = variantName
+			}
+		}
+		if defaultVariant == "" {
+			defaultVariant = firstVariant
+		}
+		if defaultVariant == "" {
+			for variantName := range pack.variants {
+				defaultVariant = variantName
+				break
+			}
+		}
+		reg.defaultVariantJson = c.tsString(defaultVariant)
+		for _, variantName := range defaultTheme.variants.order {
+			variant, ok := pack.variants[variantName]
+			if !ok {
+				continue
+			}
+			enumName := enumByVariant[variantName]
+			if enumName == "" {
+				if variant.scheme == "dark" {
+					enumName = darkEnum
+				} else {
+					enumName = lightEnum
+				}
+			}
+			inits := make([]map[string]string, 0, defaultTheme.semanticColors.length())
+			for _, key := range defaultTheme.semanticColors.order {
+				hex, exists := variant.tokens.colors[key]
+				if !exists {
+					if fallback, ok := defaultPack.variants[variantName]; ok {
+						hex = fallback.tokens.colors[key]
+					}
+				}
+				rgb, _ := (parser{}).parseColor(hex)
+				inits = append(inits, map[string]string{"name": g.rustName(key), "value": rgb.gpui()})
+			}
+			reg.variants = append(reg.variants, gpuiRegistryVariant{
+				key: variantName, keyJson: c.tsString(variantName), schemeJson: c.tsString(variant.scheme), enumName: enumName, colorInits: inits,
+			})
+		}
+		data.packs = append(data.packs, reg)
+	}
+	return data
+}
+
+func (g gpuiTarget) generateBatch(themes []theme, defaultId string) ([]outputFile, error) {
+	batch, err := (packer{}).batch(themes, defaultId)
+	if err != nil {
+		return nil, err
+	}
+	t := batch.defaultTheme()
 	renderer, err := (templateEngine{}).load()
 	if err != nil {
 		return nil, err
@@ -33,6 +171,10 @@ func (g gpuiTarget) generate(t theme) ([]outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	registryFile, err := renderer.render("gpui_registry", g.registryData(batch).view())
+	if err != nil {
+		return nil, err
+	}
 	iconView, err := (iconSet{}).view()
 	if err != nil {
 		return nil, err
@@ -44,9 +186,11 @@ func (g gpuiTarget) generate(t theme) ([]outputFile, error) {
 	files := []outputFile{
 		{path: "mod.rs", content: (templatePage{header: c.header("rust"), content: modFile}).bytes()},
 		{path: "theme.rs", content: (templatePage{header: c.header("rust"), content: themeFile}).bytes()},
+		{path: "theme_registry.rs", content: (templatePage{header: c.header("rust"), content: registryFile}).bytes()},
 		{path: "components.rs", content: (templatePage{header: c.header("rust"), content: componentsFile}).bytes()},
 		{path: "icons.rs", content: (templatePage{header: c.header("rust"), content: iconsFile}).bytes()},
 	}
+	files = append(files, batch.packFiles()...)
 	iconFiles, err := (iconSet{}).files()
 	if err != nil {
 		return nil, err

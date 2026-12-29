@@ -15,3 +15,7 @@ func (e expoTarget) description() string {
 func (e expoTarget) generate(t theme) ([]outputFile, error) {
 	return (reactNativeTarget{}).generate(t)
 }
+
+func (e expoTarget) generateBatch(themes []theme, defaultId string) ([]outputFile, error) {
+	return (reactNativeTarget{}).generateBatch(themes, defaultId)
+}

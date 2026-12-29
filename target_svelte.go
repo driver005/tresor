@@ -11,6 +11,15 @@ func (s svelteTarget) description() string {
 }
 
 func (s svelteTarget) generate(t theme) ([]outputFile, error) {
+	return s.generateBatch([]theme{t}, (packer{}).id(t))
+}
+
+func (s svelteTarget) generateBatch(themes []theme, defaultId string) ([]outputFile, error) {
+	batch, err := (packer{}).batch(themes, defaultId)
+	if err != nil {
+		return nil, err
+	}
+	t := batch.defaultTheme()
 	renderer, err := (templateEngine{}).load()
 	if err != nil {
 		return nil, err
@@ -47,6 +56,22 @@ func (s svelteTarget) generate(t theme) ([]outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	themesModule, err := renderer.render("themes_ts", map[string]any{"packsJSON": string(batch.jsonBytes), "defaultThemeIdJSON": c.tsString(batch.defaultId)})
+	if err != nil {
+		return nil, err
+	}
+	runtimeModule, err := renderer.render("theme_runtime_ts", nil)
+	if err != nil {
+		return nil, err
+	}
+	provider, err := renderer.render("svelte_theme_provider", nil)
+	if err != nil {
+		return nil, err
+	}
+	contextModule, err := renderer.render("svelte_theme_context", nil)
+	if err != nil {
+		return nil, err
+	}
 	css, err := renderer.render("web_css", (webTarget{}).data(t).view())
 	if err != nil {
 		return nil, err
@@ -66,9 +91,14 @@ func (s svelteTarget) generate(t theme) ([]outputFile, error) {
 	files = append(files,
 		outputFile{path: "styles.css", content: c.bytes(css)},
 		outputFile{path: "theme.ts", content: (templatePage{header: c.header("typescript"), content: themeModule}).bytes()},
+		outputFile{path: "themes.ts", content: (templatePage{header: c.header("typescript"), content: themesModule}).bytes()},
+		outputFile{path: "theme-runtime.ts", content: (templatePage{header: c.header("typescript"), content: runtimeModule}).bytes()},
+		outputFile{path: "ThemeProvider.svelte", content: (templatePage{header: c.header("svelte"), content: provider}).bytes()},
+		outputFile{path: "theme-context.ts", content: (templatePage{header: c.header("typescript"), content: contextModule}).bytes()},
 		outputFile{path: "icons.ts", content: (templatePage{header: c.header("typescript"), content: iconData}).bytes()},
 		outputFile{path: "Icon.svelte", content: (templatePage{header: c.header("svelte"), content: iconComponent}).bytes()},
 	)
+	files = append(files, batch.packFiles()...)
 	for _, spec := range specs {
 		content, renderErr := renderer.render(spec.template, nil)
 		if renderErr != nil {

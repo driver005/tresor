@@ -11,6 +11,15 @@ func (r reactTarget) description() string {
 }
 
 func (r reactTarget) generate(t theme) ([]outputFile, error) {
+	return r.generateBatch([]theme{t}, (packer{}).id(t))
+}
+
+func (r reactTarget) generateBatch(themes []theme, defaultId string) ([]outputFile, error) {
+	batch, err := (packer{}).batch(themes, defaultId)
+	if err != nil {
+		return nil, err
+	}
+	t := batch.defaultTheme()
 	renderer, err := (templateEngine{}).load()
 	if err != nil {
 		return nil, err
@@ -38,6 +47,18 @@ func (r reactTarget) generate(t theme) ([]outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	themesModule, err := renderer.render("themes_ts", map[string]any{"packsJSON": string(batch.jsonBytes), "defaultThemeIdJSON": c.tsString(batch.defaultId)})
+	if err != nil {
+		return nil, err
+	}
+	runtimeModule, err := renderer.render("theme_runtime_ts", nil)
+	if err != nil {
+		return nil, err
+	}
+	provider, err := renderer.render("react_theme_provider", nil)
+	if err != nil {
+		return nil, err
+	}
 	css, err := renderer.render("web_css", (webTarget{}).data(t).view())
 	if err != nil {
 		return nil, err
@@ -57,9 +78,13 @@ func (r reactTarget) generate(t theme) ([]outputFile, error) {
 	files = append(files,
 		outputFile{path: "styles.css", content: c.bytes(css)},
 		outputFile{path: "theme.ts", content: (templatePage{header: c.header("typescript"), content: themeModule}).bytes()},
+		outputFile{path: "themes.ts", content: (templatePage{header: c.header("typescript"), content: themesModule}).bytes()},
+		outputFile{path: "theme-runtime.ts", content: (templatePage{header: c.header("typescript"), content: runtimeModule}).bytes()},
+		outputFile{path: "ThemeProvider.tsx", content: (templatePage{header: c.header("typescript"), content: provider}).bytes()},
 		outputFile{path: "icons.ts", content: (templatePage{header: c.header("typescript"), content: iconData}).bytes()},
 		outputFile{path: "Icon.tsx", content: (templatePage{header: c.header("typescript"), content: iconComponent}).bytes()},
 	)
+	files = append(files, batch.packFiles()...)
 	for _, spec := range specs {
 		content, renderErr := renderer.render(spec.template, nil)
 		if renderErr != nil {

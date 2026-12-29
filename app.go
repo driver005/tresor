@@ -78,7 +78,7 @@ Usage:
   tresor init [--theme FILE] [--force]
   tresor validate [--theme FILE]
   tresor targets
-  tresor generate <target|all> [--theme FILE] [--out DIR] [--check] [--force]
+  tresor generate <target|all> [--theme FILE]... [--default-theme ID] [--out DIR] [--check] [--force]
   tresor help
   tresor version
 
@@ -90,6 +90,8 @@ Commands:
   validate   Parse the theme and check the component token contract
   targets    List available output targets
   generate   Generate a target under <out>/<target>/ (default out: generated)
+             --theme may be repeated to bundle multiple runtime theme packs
+             --default-theme chooses the default pack id (default: first theme)
              --check verifies that generated files are up to date
              --force replaces local edits or unmanaged files
 `)
@@ -114,7 +116,13 @@ func (a app) inList(items []string, needle string) bool {
 }
 
 func (a app) parseArgs(args []string, valueFlags []string, boolFlags []string) (map[string]string, map[string]bool, []string, error) {
+	values, _, flags, positional, err := a.parseArgsMulti(args, valueFlags, boolFlags)
+	return values, flags, positional, err
+}
+
+func (a app) parseArgsMulti(args []string, valueFlags []string, boolFlags []string) (map[string]string, map[string][]string, map[string]bool, []string, error) {
 	values := make(map[string]string)
+	multi := make(map[string][]string)
 	flags := make(map[string]bool)
 	var positional []string
 	for i := 0; i < len(args); i++ {
@@ -125,7 +133,7 @@ func (a app) parseArgs(args []string, valueFlags []string, boolFlags []string) (
 		}
 		if !strings.HasPrefix(arg, "--") {
 			if strings.HasPrefix(arg, "-") && arg != "-" {
-				return nil, nil, nil, fmt.Errorf("unknown option %q", arg)
+				return nil, nil, nil, nil, fmt.Errorf("unknown option %q", arg)
 			}
 			positional = append(positional, arg)
 			continue
@@ -140,25 +148,26 @@ func (a app) parseArgs(args []string, valueFlags []string, boolFlags []string) (
 		}
 		if a.inList(boolFlags, name) {
 			if hasInline {
-				return nil, nil, nil, fmt.Errorf("option --%s does not take a value", name)
+				return nil, nil, nil, nil, fmt.Errorf("option --%s does not take a value", name)
 			}
 			flags[name] = true
 			continue
 		}
 		if !a.inList(valueFlags, name) {
-			return nil, nil, nil, fmt.Errorf("unknown option --%s", name)
+			return nil, nil, nil, nil, fmt.Errorf("unknown option --%s", name)
 		}
-		if hasInline {
-			values[name] = inline
-			continue
+		value := inline
+		if !hasInline {
+			if i+1 >= len(args) {
+				return nil, nil, nil, nil, fmt.Errorf("option --%s needs a value", name)
+			}
+			i++
+			value = args[i]
 		}
-		if i+1 >= len(args) {
-			return nil, nil, nil, fmt.Errorf("option --%s needs a value", name)
-		}
-		i++
-		values[name] = args[i]
+		values[name] = value
+		multi[name] = append(multi[name], value)
 	}
-	return values, flags, positional, nil
+	return values, multi, flags, positional, nil
 }
 
 func (a app) themePath(values map[string]string) string {
@@ -265,7 +274,7 @@ func (a app) runGenerate(args []string) int {
 		a.printUsage()
 		return 0
 	}
-	values, flags, positional, err := a.parseArgs(args, []string{"theme", "out"}, []string{"check", "force"})
+	values, multi, flags, positional, err := a.parseArgsMulti(args, []string{"theme", "out", "default-theme"}, []string{"check", "force"})
 	if err != nil {
 		fmt.Fprintf(a.stderr(), "tresor generate: %v\n", err)
 		return 2
@@ -295,10 +304,22 @@ func (a app) runGenerate(args []string) int {
 		}
 		selected = []target{item}
 	}
-	path := a.themePath(values)
-	t, err := a.loadTheme(path)
+	paths := multi["theme"]
+	if len(paths) == 0 {
+		paths = []string{defaultThemePath}
+	}
+	themes := make([]theme, 0, len(paths))
+	for _, path := range paths {
+		t, loadErr := a.loadTheme(path)
+		if loadErr != nil {
+			fmt.Fprintln(a.stderr(), loadErr)
+			return 1
+		}
+		themes = append(themes, t)
+	}
+	batch, err := (packer{}).batch(themes, values["default-theme"])
 	if err != nil {
-		fmt.Fprintln(a.stderr(), err)
+		fmt.Fprintf(a.stderr(), "tresor generate: %v\n", err)
 		return 1
 	}
 	outDir := defaultOutDir
@@ -312,7 +333,7 @@ func (a app) runGenerate(args []string) int {
 	gen := generator{root: outDir, force: flags["force"], check: flags["check"]}
 	var failures []string
 	for _, item := range selected {
-		result, genErr := gen.generateTarget(item, t)
+		result, genErr := gen.generateBatchTarget(item, batch.themes, batch.defaultId)
 		if genErr != nil {
 			failures = append(failures, genErr.Error())
 			continue

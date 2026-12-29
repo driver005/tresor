@@ -1,0 +1,127 @@
+{{define "gpui_registry"}}use std::collections::HashMap;
+use gpui::*;
+use super::theme::*;
+
+#[derive(Clone, Debug)]
+pub struct RegisteredTheme {
+    pub id: String,
+    pub name: String,
+    pub default_variant: String,
+    pub variants: HashMap<String, Theme>,
+    pub schemes: HashMap<String, String>,
+}
+
+/// Runtime theme registry. Packs are registered at startup from generated data;
+/// hosts can add more via register_pack() and switch live.
+#[derive(Clone, Debug)]
+pub struct ThemeRegistry {
+    packs: HashMap<String, RegisteredTheme>,
+    order: Vec<String>,
+    active_theme: String,
+    active_mode: String,
+}
+
+impl ThemeRegistry {
+    pub fn with_defaults() -> Self {
+        let mut registry = Self {
+            packs: HashMap::new(),
+            order: Vec::new(),
+            active_theme: String::new(),
+            active_mode: String::new(),
+        };
+{{range .packs}}        registry.register_pack(RegisteredTheme {
+            id: {{.idJson}}.to_string(),
+            name: {{.nameJson}}.to_string(),
+            default_variant: {{.defaultVariantJson}}.to_string(),
+            variants: {
+                let mut variants: HashMap<String, Theme> = HashMap::new();
+{{range .variants}}                variants.insert({{.keyJson}}.to_string(), Theme::from_colors(ThemeMode::{{.enumName}}, ThemeColors {
+{{range .colorInits}}                    {{.name}}: {{.value}},
+{{end}}                }));
+{{end}}                variants
+            },
+            schemes: {
+                let mut schemes: HashMap<String, String> = HashMap::new();
+{{range .variants}}                schemes.insert({{.keyJson}}.to_string(), {{.schemeJson}}.to_string());
+{{end}}                schemes
+            },
+        });
+{{end}}        registry.active_theme = {{.defaultIdJson}}.to_string();
+        let default_mode = registry.packs.get(&registry.active_theme).map(|pack| pack.default_variant.clone()).unwrap_or_default();
+        registry.active_mode = default_mode;
+        registry
+    }
+
+    pub fn register_pack(&mut self, pack: RegisteredTheme) {
+        if !self.packs.contains_key(&pack.id) {
+            self.order.push(pack.id.clone());
+        }
+        if self.active_theme.is_empty() {
+            self.active_theme = pack.id.clone();
+            self.active_mode = pack.default_variant.clone();
+        }
+        self.packs.insert(pack.id.clone(), pack);
+    }
+
+    pub fn theme_ids(&self) -> Vec<&str> {
+        self.order.iter().map(|id| id.as_str()).collect()
+    }
+
+    pub fn variant_ids(&self, theme_id: &str) -> Vec<&str> {
+        self.packs
+            .get(theme_id)
+            .map(|pack| pack.variants.keys().map(|key| key.as_str()).collect())
+            .unwrap_or_default()
+    }
+
+    pub fn set_theme(&mut self, theme_id: &str, mode: Option<&str>) -> bool {
+        let Some(pack) = self.packs.get(theme_id) else { return false; };
+        let next_mode = match mode {
+            Some(requested) if pack.variants.contains_key(requested) => requested.to_string(),
+            Some(requested) if requested == "light" || requested == "dark" => pack
+                .schemes
+                .iter()
+                .find_map(|(key, scheme)| (scheme == requested).then(|| key.clone()))
+                .unwrap_or_else(|| pack.default_variant.clone()),
+            _ => pack.default_variant.clone(),
+        };
+        self.active_theme = theme_id.to_string();
+        self.active_mode = next_mode;
+        true
+    }
+
+    pub fn set_mode(&mut self, mode: &str) -> bool {
+        let Some(pack) = self.packs.get(&self.active_theme) else { return false; };
+        let next_mode = if pack.variants.contains_key(mode) {
+            mode.to_string()
+        } else if mode == "light" || mode == "dark" {
+            pack.schemes
+                .iter()
+                .find_map(|(key, scheme)| (scheme == mode).then(|| key.clone()))
+                .unwrap_or_else(|| pack.default_variant.clone())
+        } else {
+            pack.default_variant.clone()
+        };
+        self.active_mode = next_mode;
+        true
+    }
+
+    pub fn active_theme(&self) -> &str {
+        &self.active_theme
+    }
+
+    pub fn active_mode(&self) -> &str {
+        &self.active_mode
+    }
+
+    pub fn active(&self) -> Option<&Theme> {
+        self.packs
+            .get(&self.active_theme)
+            .and_then(|pack| pack.variants.get(&self.active_mode))
+    }
+
+    pub fn active_owned(&self) -> Option<Theme> {
+        self.active().copied()
+    }
+}
+{{end}}

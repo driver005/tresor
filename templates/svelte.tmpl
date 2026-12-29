@@ -1511,6 +1511,11 @@ export { default as Pagination } from "./Pagination.svelte";
 export { icons, iconNames } from "./icons";
 export type { IconName } from "./icons";
 export { theme } from "./theme";
+export { default as ThemeProvider } from "./ThemeProvider.svelte";
+export { useTheme } from "./theme-context";
+export type { ThemeContextValue } from "./theme-context";
+export { defaultThemePacks, defaultThemeId } from "./themes";
+export type { ThemePack, ThemeVariant, ThemeTokens, ResolvedTheme } from "./theme-runtime";
 
 export type { Theme, ColorMode, SpacingToken, RadiusToken, TextStyleToken } from "./theme";
 export type {

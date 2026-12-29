@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -38,6 +39,10 @@ func TestCLIWorkflow(t *testing.T) {
 
 func TestManifestSafety(t *testing.T) {
 	(&testSuite{t: t}).manifestSafety()
+}
+
+func TestRuntimeThemes(t *testing.T) {
+	(&testSuite{t: t}).runtimeThemes()
 }
 
 func (s *testSuite) mustParse(path string, source string) theme {
@@ -338,12 +343,12 @@ func (s *testSuite) targetOutputs() {
 		}
 	}
 	required := map[string][]string{
-		"htmx":         {"styles.css", "examples.html"},
-		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "index.ts"},
-		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "index.ts"},
-		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "index.ts"},
-		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "index.ts"},
-		"gpui":         {"mod.rs", "theme.rs", "components.rs"},
+		"htmx":         {"styles.css", "examples.html", "theme-runtime.js", "themes.js", "themes.json", "themes/tresor.json"},
+		"react":        {"styles.css", "theme.ts", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "themes.ts", "theme-runtime.ts", "ThemeProvider.tsx", "themes.json", "themes/tresor.json", "index.ts"},
+		"svelte":       {"styles.css", "theme.ts", "types.ts", "Button.svelte", "Input.svelte", "Card.svelte", "Badge.svelte", "Flex.svelte", "Row.svelte", "Column.svelte", "FuzzyFinder.svelte", "BufferList.svelte", "FileTree.svelte", "BarChart.svelte", "Sparkline.svelte", "Diagnostics.svelte", "LineChart.svelte", "DonutChart.svelte", "Heatmap.svelte", "DataTable.svelte", "Pagination.svelte", "themes.ts", "theme-runtime.ts", "ThemeProvider.svelte", "theme-context.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"react-native": {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"expo":         {"theme.ts", "ThemeProvider.tsx", "Button.tsx", "Input.tsx", "Card.tsx", "Badge.tsx", "Layout.tsx", "FuzzyFinder.tsx", "BufferList.tsx", "FileTree.tsx", "Charts.tsx", "DataTable.tsx", "Diagnostics.tsx", "theme-packs.ts", "themes.json", "themes/tresor.json", "index.ts"},
+		"gpui":         {"mod.rs", "theme.rs", "theme_registry.rs", "components.rs", "themes.json", "themes/tresor.json"},
 	}
 	for id, paths := range required {
 		item, _ := registry.find(id)
@@ -357,7 +362,7 @@ func (s *testSuite) targetOutputs() {
 	for _, id := range []string{"react", "svelte", "react-native"} {
 		item, _ := registry.find(id)
 		index := s.filesFor(item)["index.ts"]
-		for _, name := range []string{"FuzzyFinder", "BufferList", "FileTree", "BarChart", "Sparkline", "Diagnostics", "LineChart", "DonutChart", "Heatmap", "DataTable", "Pagination"} {
+		for _, name := range []string{"FuzzyFinder", "BufferList", "FileTree", "BarChart", "Sparkline", "Diagnostics", "LineChart", "DonutChart", "Heatmap", "DataTable", "Pagination", "ThemeProvider", "useTheme", "defaultThemePacks"} {
 			if !strings.Contains(index, name) {
 				s.t.Errorf("%s/index.ts does not export %s", id, name)
 			}
@@ -464,6 +469,55 @@ func (s *testSuite) flexContract() {
 	}
 	if count := strings.Count(components, "fill()"); count < 18 {
 		s.t.Errorf("expected every GPUI component builder to call fill(), found %d calls", count)
+	}
+}
+
+func (s *testSuite) runtimeThemes() {
+	s.t.Helper()
+	dir := s.t.TempDir()
+	first := filepath.Join(dir, "tresor.yaml")
+	second := filepath.Join(dir, "ember.yaml")
+	out := filepath.Join(dir, "out")
+	if err := os.WriteFile(first, []byte(starterTheme), 0o644); err != nil {
+		s.t.Fatalf("write first theme: %v", err)
+	}
+	alt := strings.Replace(starterTheme, "name: tresor", "name: ember", 1)
+	if err := os.WriteFile(second, []byte(alt), 0o644); err != nil {
+		s.t.Fatalf("write second theme: %v", err)
+	}
+	code, stdout, stderr := s.runCLI("generate", "htmx", "--theme", first, "--theme", second, "--default-theme", "tresor", "--out", out)
+	if code != 0 || stderr != "" {
+		s.t.Fatalf("multi-theme generate failed: code=%d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	raw, err := os.ReadFile(filepath.Join(out, "htmx", "themes.json"))
+	if err != nil {
+		s.t.Fatalf("read themes.json: %v", err)
+	}
+	var packs []map[string]any
+	if err := json.Unmarshal(raw, &packs); err != nil {
+		s.t.Fatalf("decode themes.json: %v", err)
+	}
+	if len(packs) != 2 || packs[0]["id"] != "tresor" || packs[1]["id"] != "ember" {
+		s.t.Fatalf("unexpected theme packs: %+v", packs)
+	}
+	variants, _ := packs[0]["variants"].(map[string]any)
+	mocha, ok := variants["mocha"].(map[string]any)
+	if !ok {
+		s.t.Fatalf("first pack is missing mocha variant")
+	}
+	tokens, _ := mocha["tokens"].(map[string]any)
+	cssVars, _ := tokens["cssVars"].(map[string]any)
+	if cssVars["--trs-color-background"] != "#1e1e2e" {
+		s.t.Errorf("pack css vars missing mocha background: %v", cssVars["--trs-color-background"])
+	}
+	if code, _, stderr = s.runCLI("generate", "htmx", "--theme", first, "--theme", second, "--default-theme", "tresor", "--out", out, "--check"); code != 0 || stderr != "" {
+		s.t.Errorf("multi-theme check failed: code=%d stderr=%q", code, stderr)
+	}
+	if code, _, stderr = s.runCLI("generate", "htmx", "--theme", first, "--theme", first, "--out", out); code != 1 || !strings.Contains(stderr, "duplicate theme id") {
+		s.t.Errorf("duplicate theme id should fail: code=%d stderr=%q", code, stderr)
+	}
+	if code, _, stderr = s.runCLI("generate", "htmx", "--theme", first, "--theme", second, "--default-theme", "missing", "--out", out); code != 1 || !strings.Contains(stderr, "default theme") {
+		s.t.Errorf("missing default theme should fail: code=%d stderr=%q", code, stderr)
 	}
 }
 

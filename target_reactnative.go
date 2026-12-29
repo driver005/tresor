@@ -11,6 +11,15 @@ func (r reactNativeTarget) description() string {
 }
 
 func (r reactNativeTarget) generate(t theme) ([]outputFile, error) {
+	return r.generateBatch([]theme{t}, (packer{}).id(t))
+}
+
+func (r reactNativeTarget) generateBatch(themes []theme, defaultId string) ([]outputFile, error) {
+	batch, err := (packer{}).batch(themes, defaultId)
+	if err != nil {
+		return nil, err
+	}
+	t := batch.defaultTheme()
 	renderer, err := (templateEngine{}).load()
 	if err != nil {
 		return nil, err
@@ -38,6 +47,10 @@ func (r reactNativeTarget) generate(t theme) ([]outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	themePacks, err := renderer.render("rn_theme_packs", map[string]any{"packsJSON": string(batch.jsonBytes), "defaultThemeIdJSON": c.tsString(batch.defaultId)})
+	if err != nil {
+		return nil, err
+	}
 	iconView, err := (iconSet{}).view()
 	if err != nil {
 		return nil, err
@@ -46,11 +59,13 @@ func (r reactNativeTarget) generate(t theme) ([]outputFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	files := make([]outputFile, 0, len(specs)+1)
+	files := make([]outputFile, 0, len(specs)+2)
 	files = append(files,
 		outputFile{path: "theme.ts", content: (templatePage{header: c.header("typescript"), content: themeModule}).bytes()},
+		outputFile{path: "theme-packs.ts", content: (templatePage{header: c.header("typescript"), content: themePacks}).bytes()},
 		outputFile{path: "icons.ts", content: (templatePage{header: c.header("typescript"), content: iconData}).bytes()},
 	)
+	files = append(files, batch.packFiles()...)
 	lightMode, _ := t.defaultVariant("light")
 	darkMode, _ := t.defaultVariant("dark")
 	providerData := map[string]any{"lightMode": c.tsString(lightMode), "darkMode": c.tsString(darkMode)}

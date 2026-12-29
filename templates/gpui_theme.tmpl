@@ -147,7 +147,7 @@ impl Theme {
 {{end}}        }
     }
 
-    fn from_colors(mode: ThemeMode, colors: ThemeColors) -> Self {
+    pub(crate) fn from_colors(mode: ThemeMode, colors: ThemeColors) -> Self {
         Self {
             mode,
             palette: ThemePalette {
