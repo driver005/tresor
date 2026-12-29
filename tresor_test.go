@@ -429,7 +429,7 @@ func (s *testSuite) flexContract() {
 			s.t.Errorf("generated CSS contains forbidden layout rule %q", forbidden)
 		}
 	}
-	for _, selector := range []string{".trs-fill", ".trs-flex", ".trs-button", ".trs-input", ".trs-card", ".trs-badge", ".trs-icon-button", ".trs-chip", ".trs-banner", ".trs-callout", ".trs-tooltip", ".trs-context-menu", ".trs-progress", ".trs-avatar", ".trs-disclosure", ".trs-empty-state", ".trs-data-table", ".trs-fuzzy-finder", ".trs-buffer-list", ".trs-file-tree", ".trs-chart", ".trs-sparkline", ".trs-donut", ".trs-heatmap", ".trs-diagnostics", ".trs-pagination", ".trs-select", ".trs-textarea", ".trs-checkbox", ".trs-radio", ".trs-slider", ".trs-segmented", ".trs-skeleton", ".trs-spinner", ".trs-divider", ".trs-toolbar", ".trs-modal", ".trs-popover"} {
+	for _, selector := range []string{".trs-fill", ".trs-flex", ".trs-button", ".trs-input", ".trs-card", ".trs-badge", ".trs-icon-button", ".trs-chip", ".trs-banner", ".trs-callout", ".trs-tooltip", ".trs-context-menu", ".trs-progress", ".trs-avatar", ".trs-disclosure", ".trs-empty-state", ".trs-data-table", ".trs-fuzzy-finder", ".trs-buffer-list", ".trs-file-tree", ".trs-chart", ".trs-sparkline", ".trs-donut", ".trs-heatmap", ".trs-diagnostics", ".trs-pagination", ".trs-select", ".trs-textarea", ".trs-checkbox", ".trs-radio", ".trs-slider", ".trs-segmented", ".trs-skeleton", ".trs-spinner", ".trs-divider", ".trs-toolbar", ".trs-modal", ".trs-popover", ".trs-settings"} {
 		block := s.cssBlock(css, selector)
 		for _, declaration := range []string{"display: flex;", "width: 100%;", "height: 100%;", "max-width: 100%;", "max-height: 100%;", "min-width: 0;", "min-height: 0;", "flex-shrink: 1;"} {
 			if !strings.Contains(block, declaration) {

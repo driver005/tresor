@@ -229,6 +229,7 @@
     .demo-line-cell { display: flex; flex: 1.25 1 380px; min-width: 0; height: 360px; }
     .demo-donut-cell { display: flex; flex: 0.85 1 280px; min-width: 0; height: 360px; }
     .demo-heatmap-cell { display: flex; flex: 1.1 1 340px; min-width: 0; height: 360px; }
+    .demo-settings-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 660px; }
     .demo-suite-grid { display: flex; flex-wrap: wrap; align-items: stretch; gap: 16px; }
     .demo-datatable-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 300px; }
     .demo-pagination-cell { display: flex; flex: 1 1 100%; min-width: 0; height: 44px; }
@@ -309,6 +310,8 @@
       .demo-donut-cell { height: 300px; }
       .demo-heatmap-cell { height: 320px; }
       .demo-suite-cell { height: 440px; }
+      .demo-settings-cell { height: 620px; }
+      .demo-settings-cell .trs-settings__sidebar { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       .demo-nav-links a { transition: none; }
@@ -326,6 +329,7 @@
       <a href="#controls">Controls</a>
       <a href="#diagnostics">Diagnostics</a>
       <a href="#suite">Suite</a>
+      <a href="#settings">Settings</a>
       <a href="#primitives">Primitives</a>
     </nav>
     <div class="demo-flavors" role="group" aria-label="Catppuccin flavor">
@@ -1062,6 +1066,110 @@
               </div>
               <div class="demo-divider-cell"><div class="trs-divider"><span class="trs-divider__line"></span>or<span class="trs-divider__line"></span></div></div>
               <div class="demo-popover-cell"><div class="trs-popover"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="demo-section" id="settings" aria-labelledby="settings-title">
+      <div class="demo-section-head">
+        <h2 class="trs-text-heading" id="settings-title">Settings, modeled after Zed.</h2>
+        <p class="trs-text-body demo-section-text">A focused settings editor with category navigation, live search, sectioned rows, inline controls, modified markers, keycaps, and a UI / JSON mode switch.</p>
+      </div>
+      <div class="demo-settings-cell">
+        <div class="trs-settings" role="group" aria-label="Settings editor">
+          <aside class="trs-settings__sidebar" aria-label="Settings categories">
+            <label class="trs-settings__search">
+              <svg class="trs-icon" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input class="trs-settings__search-input" type="search" placeholder="Search settings…" aria-label="Search settings">
+              <span class="trs-keycap">⌘,</span>
+            </label>
+            <div class="trs-settings__nav-group">
+              <span class="trs-settings__nav-label">Core</span>
+              <button class="trs-settings__nav-item trs-settings__nav-item--active" type="button" aria-current="true"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-sliders-horizontal"></use></svg></span><span class="trs-settings__nav-label-text">Editor</span><span class="trs-settings__nav-count">7</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-palette"></use></svg></span><span class="trs-settings__nav-label-text">Appearance</span><span class="trs-settings__nav-count">4</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-command"></use></svg></span><span class="trs-settings__nav-label-text">Keymap</span><span class="trs-settings__nav-count">2</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg></span><span class="trs-settings__nav-label-text">Terminal</span><span class="trs-settings__nav-count">3</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></span><span class="trs-settings__nav-label-text">Diagnostics</span><span class="trs-settings__nav-count">2</span></button>
+            </div>
+            <div class="trs-settings__nav-group">
+              <span class="trs-settings__nav-label">Languages</span>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">Rust</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-code"></use></svg></span><span class="trs-settings__nav-label-text">TypeScript</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-file-text"></use></svg></span><span class="trs-settings__nav-label-text">YAML</span></button>
+            </div>
+            <div class="trs-settings__nav-group">
+              <span class="trs-settings__nav-label">Workspace</span>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg></span><span class="trs-settings__nav-label-text">Project</span><span class="trs-settings__nav-count">6</span></button>
+              <button class="trs-settings__nav-item" type="button"><span class="trs-settings__nav-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-plus"></use></svg></span><span class="trs-settings__nav-label-text">Extensions</span><span class="trs-settings__nav-count">3</span></button>
+            </div>
+          </aside>
+          <div class="trs-settings__main">
+            <div class="trs-settings__header">
+              <div class="trs-settings__heading">
+                <span class="trs-settings__title">Editor</span>
+                <span class="trs-settings__subtitle">settings.json · workspace · changes save live</span>
+              </div>
+              <div class="trs-settings__mode" role="group" aria-label="Settings mode">
+                <button class="trs-settings__mode-item trs-settings__mode-item--active" type="button" aria-pressed="true">UI</button>
+                <button class="trs-settings__mode-item" type="button" aria-pressed="false">JSON</button>
+              </div>
+            </div>
+            <div class="trs-settings__body">
+              <div class="trs-settings__section">
+                <span class="trs-settings__section-title">Editor</span>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Format on save<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Run the configured formatter when a buffer is saved.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Format on save"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave</span><span class="trs-settings__row-desc">Save buffers automatically when they change.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Autosave"><option>off</option><option selected>afterDelay</option><option>onFocusChange</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Autosave delay</span><span class="trs-settings__row-desc">Milliseconds to wait after the last edit before saving.</span></span>
+                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="1000" aria-label="Autosave delay"><span class="trs-settings__suffix">ms</span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Tab size</span><span class="trs-settings__row-desc">Number of spaces inserted for each tab stop.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Tab size"><option>2</option><option selected>4</option><option>8</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Soft wrap<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Wrap long lines at the viewport edge.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Soft wrap"><option>off</option><option>editor_width</option><option selected>preferred_line_length</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Cursor blink</span><span class="trs-settings__row-desc">Blink the cursor in the active editor.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" checked aria-label="Cursor blink"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Show whitespace</span><span class="trs-settings__row-desc">Render spaces, tabs, and line endings.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__toggle-cell"><label class="trs-toggle"><input class="trs-toggle__input" type="checkbox" aria-label="Show whitespace"><span class="trs-toggle__track"><span class="trs-toggle__thumb"></span></span></label></span></span>
+                </div>
+              </div>
+              <div class="trs-settings__section">
+                <span class="trs-settings__section-title">Diagnostics</span>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Inline diagnostics<span class="trs-settings__modified" title="Modified from default"></span></span><span class="trs-settings__row-desc">Show errors and warnings inline in the buffer.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Inline diagnostics"><option>off</option><option selected>on</option><option>errors_only</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Diagnostics debounce</span><span class="trs-settings__row-desc">Milliseconds to wait before refreshing diagnostics.</span></span>
+                  <span class="trs-settings__control"><input class="trs-settings__input" type="text" value="250" aria-label="Diagnostics debounce"><span class="trs-settings__suffix">ms</span></span>
+                </div>
+              </div>
+              <div class="trs-settings__section">
+                <span class="trs-settings__section-title">Keymap</span>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Base keymap</span><span class="trs-settings__row-desc">Default keybindings preset for the workspace.</span></span>
+                  <span class="trs-settings__control"><span class="trs-settings__select"><select class="trs-settings__select-control" aria-label="Base keymap"><option selected>Zed</option><option>VSCode</option><option>JetBrains</option><option>Sublime Text</option></select><svg class="trs-icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg></span></span>
+                </div>
+                <div class="trs-settings__row">
+                  <span class="trs-settings__row-main"><span class="trs-settings__row-title">Command palette</span><span class="trs-settings__row-desc">Open the command palette from anywhere.</span></span>
+                  <span class="trs-settings__control trs-settings__keys"><span class="trs-keycap">⌘</span><span class="trs-keycap">⇧</span><span class="trs-keycap">P</span></span>
+                </div>
+              </div>
             </div>
           </div>
         </div>

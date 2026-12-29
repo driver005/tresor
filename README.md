@@ -101,6 +101,7 @@ Responsive behavior comes from flex shares (`grow` / `flex: 1 1 0`), wrapping, g
 | Skeleton / Spinner | pulsing lines, rotating ring | web CSS | Loading placeholders with reduced-motion support |
 | Divider / Toolbar | labeled divider, groups, separator, spacer | web CSS | Inline layout helpers |
 | Modal / Popover | header, body, footer / title, body | web CSS | Floating elevated surfaces; host positions the overlay |
+| Settings editor | category sidebar, live search, sectioned rows, toggles, selects, inputs, keycaps, UI/JSON switch | web CSS | Zed-style settings surface with modified markers and workspace subtitle |
 | Editor window | title bar, workspace, sidebar, tabs, code pane, command palette, status bar | web CSS | Dense editor surface for tools, IDEs, and terminals |
 | Command palette | search, grouped commands, keycaps, active row | web CSS | Keyboard-first action list |
 | File tree row | active, hover, count, target badge | web CSS | Sidebar navigation for projects and generated outputs |
