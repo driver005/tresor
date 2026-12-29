@@ -104,6 +104,40 @@
       if (valueAttr && active) container.setAttribute(valueAttr, active.getAttribute("data-tresor-value") || active.textContent.trim());
     }
 
+    function setPaletteActive(palette, active) {
+      if (!palette) return;
+      palette.querySelectorAll("[data-tresor-palette-item]").forEach(function (item) {
+        var activeNow = item === active;
+        item.classList.toggle("trs-palette__item--active", activeNow);
+        if (item.hasAttribute("aria-selected")) item.setAttribute("aria-selected", activeNow ? "true" : "false");
+      });
+    }
+
+    function setTreeExpanded(row, expanded) {
+      if (!row || !row.hasAttribute("aria-expanded")) return;
+      row.setAttribute("aria-expanded", expanded ? "true" : "false");
+      var chevron = row.querySelector(".trs-file-tree__chevron");
+      if (chevron) chevron.classList.toggle("trs-file-tree__chevron--open", expanded);
+      var icon = row.querySelector(".trs-tree-row__icon--folder use");
+      if (icon) icon.setAttribute("href", expanded ? "#i-folder-open" : "#i-folder");
+      var depth = Number(row.getAttribute("data-tresor-depth")) || 0;
+      var sibling = row.nextElementSibling;
+      while (sibling && sibling.classList.contains("trs-file-tree__row")) {
+        var siblingDepth = Number(sibling.getAttribute("data-tresor-depth")) || 0;
+        if (siblingDepth <= depth) break;
+        if (!expanded) {
+          setTreeExpanded(sibling, false);
+          sibling.hidden = true;
+        } else {
+          sibling.hidden = false;
+          if (sibling.hasAttribute("aria-expanded")) {
+            setTreeExpanded(sibling, sibling.getAttribute("aria-expanded") === "true");
+          }
+        }
+        sibling = sibling.nextElementSibling;
+      }
+    }
+
     function openModal(modal, open, source) {
       if (!modal) return;
       modal.hidden = !open;
@@ -119,7 +153,7 @@
     }
 
     function onRootClick(event) {
-      var element = event.target.closest ? event.target.closest("[data-tresor-action], [data-tresor-tab], [data-tresor-segment], [data-tresor-page], [data-tresor-page-number], [data-tresor-modal-close], [data-tresor-modal-open], [data-tresor-row], [data-tresor-tree-row], [data-tresor-tree-action], [data-tresor-palette-item], [data-tresor-buffer-item], [data-tresor-chart-value], [data-tresor-settings-category], [data-tresor-settings-mode], [data-tresor-reset-settings], [data-tresor-dismiss], [data-tresor-category], [data-tresor-radio-option], [data-tresor-tooltip], [data-tresor-popover]") : null;
+      var element = event.target.closest ? event.target.closest("[data-tresor-action], [data-tresor-tab], [data-tresor-segment], [data-tresor-page], [data-tresor-page-number], [data-tresor-modal-close], [data-tresor-modal-open], [data-tresor-popover-toggle], [data-tresor-row], [data-tresor-tree-row], [data-tresor-tree-action], [data-tresor-sidebar-item], [data-tresor-code-line], [data-tresor-palette-item], [data-tresor-buffer-item], [data-tresor-chart-value], [data-tresor-settings-category], [data-tresor-settings-mode], [data-tresor-reset-settings], [data-tresor-dismiss], [data-tresor-category], [data-tresor-radio-option], [data-tresor-tooltip], [data-tresor-popover]") : null;
       if (!element || element.disabled) return;
 
       if (element.hasAttribute("data-tresor-modal-open")) {
@@ -134,13 +168,72 @@
         openModal(parentModal, false, element);
         return;
       }
+      if (element.hasAttribute("data-tresor-popover-toggle")) {
+        event.preventDefault();
+        var popTarget = document.querySelector(element.getAttribute("data-tresor-popover-toggle"));
+        if (popTarget) {
+          var nextOpen = popTarget.hidden;
+          popTarget.hidden = !nextOpen;
+          popTarget.classList.toggle("is-open", nextOpen);
+          call(popTarget.getAttribute("data-tresor-handler") || "popoverToggle", { open: nextOpen, id: popTarget.id || "" }, element);
+        }
+        return;
+      }
       if (element.hasAttribute("data-tresor-action")) {
         var action = element.getAttribute("data-tresor-action");
+        if (element.classList.contains("trs-icon-button")) {
+          if (element.hasAttribute("data-tresor-toolbar-value")) {
+            var toolbar = element.closest(".trs-toolbar");
+            if (toolbar) toolbar.querySelectorAll(".trs-icon-button[data-tresor-toolbar-value]").forEach(function (button) {
+              button.classList.toggle("trs-icon-button--active", button === element);
+            });
+          } else {
+            element.classList.toggle("trs-icon-button--active");
+          }
+        }
+        if (element.hasAttribute("data-tresor-menu")) {
+          var menu = element.closest(".trs-context-menu");
+          if (menu) menu.querySelectorAll(".trs-context-menu__item").forEach(function (item) {
+            item.classList.toggle("trs-context-menu__item--active", item === element);
+          });
+        }
         call(handlerName(element, "onAction"), { action: action, payload: datasetPayload(element) }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-sidebar-item")) {
+        var sidebar = element.closest(".trs-sidebar");
+        if (sidebar) sidebar.querySelectorAll(".trs-tree-row").forEach(function (row) {
+          var selected = row === element;
+          row.classList.toggle("trs-tree-row--active", selected);
+          if (selected) row.setAttribute("aria-current", "true");
+          else row.removeAttribute("aria-current");
+        });
+        call(handlerName(sidebar, "sideTreeSelect"), { value: element.getAttribute("data-tresor-sidebar-item") || element.textContent.trim() }, element);
+        return;
+      }
+      if (element.hasAttribute("data-tresor-code-line")) {
+        var code = element.closest(".trs-code");
+        if (code) code.querySelectorAll(".trs-code__line").forEach(function (line) {
+          line.classList.toggle("trs-code__line--active", line === element);
+        });
+        var lineNumber = element.getAttribute("data-tresor-code-line") || "";
+        var cursor = document.querySelector("[data-tresor-cursor-position]");
+        if (cursor && lineNumber) cursor.textContent = "Ln " + lineNumber + ", Col 1";
+        call(handlerName(code, "codeLineSelect"), { line: Number(lineNumber) }, element);
         return;
       }
       if (element.hasAttribute("data-tresor-tab")) {
         var tabs = element.closest("[data-tresor-component='tabs']") || element.parentElement;
+        if (event.target.closest && event.target.closest(".trs-tab__close")) {
+          var closingValue = element.getAttribute("data-tresor-tab") || "";
+          var neighbor = element.nextElementSibling || element.previousElementSibling;
+          element.remove();
+          if (neighbor && neighbor.hasAttribute("data-tresor-tab")) {
+            setActive(tabs, "[data-tresor-tab]", neighbor, "data-tresor-value");
+          }
+          call(handlerName(tabs, "tabClose"), { value: closingValue }, tabs);
+          return;
+        }
         setActive(tabs, "[data-tresor-tab]", element, "data-tresor-value");
         call(handlerName(tabs, "tabChange"), { value: element.getAttribute("data-tresor-tab") || element.textContent.trim(), payload: datasetPayload(element) }, element);
         return;
@@ -192,20 +285,8 @@
         var tree = element.closest(".trs-file-tree");
         var isDirectory = element.hasAttribute("aria-expanded");
         if (isDirectory) {
-          var expanded = element.getAttribute("aria-expanded") === "true";
-          element.setAttribute("aria-expanded", expanded ? "false" : "true");
-          var chevron = element.querySelector(".trs-file-tree__chevron");
-          if (chevron) chevron.classList.toggle("trs-file-tree__chevron--open", !expanded);
-          var icon = element.querySelector(".trs-tree-row__icon--folder use");
-          if (icon) icon.setAttribute("href", !expanded ? "#i-folder-open" : "#i-folder");
-          var depth = Number(element.getAttribute("data-tresor-depth")) || 0;
-          var sibling = element.nextElementSibling;
-          while (sibling && sibling.classList.contains("trs-file-tree__row")) {
-            var siblingDepth = Number(sibling.getAttribute("data-tresor-depth")) || 0;
-            if (siblingDepth <= depth) break;
-            sibling.hidden = expanded;
-            sibling = sibling.nextElementSibling;
-          }
+          var expandedNow = element.getAttribute("aria-expanded") === "true";
+          setTreeExpanded(element, !expandedNow);
         }
         var rows = tree ? tree.querySelectorAll(".trs-file-tree__row") : [];
         rows.forEach(function (row) {
@@ -219,12 +300,39 @@
       }
       if (element.hasAttribute("data-tresor-tree-action")) {
         var treeRoot = element.closest(".trs-file-tree");
-        call(handlerName(treeRoot, "treeAction"), { action: element.getAttribute("data-tresor-tree-action") }, element);
+        var treeAction = element.getAttribute("data-tresor-tree-action");
+        if (treeRoot) {
+          if (treeAction === "collapse") {
+            treeRoot.querySelectorAll(".trs-file-tree__row[aria-expanded='true']").forEach(function (row) {
+              setTreeExpanded(row, false);
+            });
+          } else if (treeAction === "refresh") {
+            treeRoot.classList.add("is-refreshing");
+            setTimeout(function () { treeRoot.classList.remove("is-refreshing"); }, 600);
+          } else if (treeAction === "new") {
+            var body = treeRoot.querySelector(".trs-file-tree__body");
+            if (body) {
+              var row = document.createElement("div");
+              row.className = "trs-tree-row trs-file-tree__row";
+              row.setAttribute("role", "treeitem");
+              row.setAttribute("aria-level", "2");
+              row.setAttribute("data-tresor-depth", "1");
+              row.setAttribute("data-tresor-tree-row", "new-file.txt");
+              row.setAttribute("tabindex", "0");
+              row.innerHTML = '<span class="trs-file-tree__guides" aria-hidden="true"><span class="trs-file-tree__guide"></span></span><span class="trs-file-tree__chevron-spacer" aria-hidden="true"></span><svg class="trs-icon trs-tree-row__icon trs-tree-row__icon--file" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">new-file.txt</span><span class="trs-tree-row__count trs-tree-row__count--untracked" title="untracked">?</span>';
+              body.appendChild(row);
+              body.querySelectorAll(".trs-file-tree__row").forEach(function (item) {
+                item.classList.toggle("trs-tree-row--active", item === row);
+              });
+            }
+          }
+        }
+        call(handlerName(treeRoot, "treeAction"), { action: treeAction }, element);
         return;
       }
       if (element.hasAttribute("data-tresor-palette-item")) {
         var palette = element.closest("[data-tresor-component='palette']") || element.parentElement;
-        setActive(palette, "[data-tresor-palette-item]", element);
+        setPaletteActive(palette, element);
         call(handlerName(palette, "paletteSelect"), { value: element.getAttribute("data-tresor-palette-item") || element.textContent.trim(), payload: datasetPayload(element) }, element);
         return;
       }
@@ -305,9 +413,13 @@
         call(handlerName(radioGroup, "radioChange"), { value: element.getAttribute("data-tresor-radio-option") || "" }, element);
         return;
       }
-      if (element.hasAttribute("data-tresor-tooltip") || element.hasAttribute("data-tresor-popover")) {
+      if (element.hasAttribute("data-tresor-tooltip")) {
         element.classList.toggle("is-open");
-        call(handlerName(element, "overlayToggle"), { open: element.classList.contains("is-open"), component: element.getAttribute("data-tresor-tooltip") ? "tooltip" : "popover" }, element);
+        call(handlerName(element, "overlayToggle"), { open: element.classList.contains("is-open"), component: "tooltip" }, element);
+      } else if (element.hasAttribute("data-tresor-popover")) {
+        element.hidden = true;
+        element.classList.remove("is-open");
+        call(handlerName(element, "popoverToggle"), { open: false, id: element.id || "" }, element);
       }
     }
 
@@ -370,13 +482,21 @@
         }
       }
       var paletteItem = event.target.closest ? event.target.closest("[data-tresor-component='palette']") : null;
-      if (paletteItem && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      if (paletteItem && (event.key === "ArrowDown" || event.key === "ArrowUp" || event.key === "Enter")) {
         var items = Array.from(paletteItem.querySelectorAll("[data-tresor-palette-item]")).filter(function (item) { return !item.hidden; });
         if (!items.length) return;
+        var current = items.findIndex(function (item) { return item.classList.contains("trs-palette__item--active"); });
+        if (event.key === "Enter") {
+          event.preventDefault();
+          var selected = items[current >= 0 ? current : 0];
+          setPaletteActive(paletteItem, selected);
+          call(handlerName(paletteItem, "paletteSelect"), { value: selected.getAttribute("data-tresor-palette-item") || selected.textContent.trim() }, selected);
+          return;
+        }
         event.preventDefault();
-        var current = items.findIndex(function (item) { return item.classList.contains("is-active"); });
         var next = event.key === "ArrowDown" ? (current + 1) % items.length : (current - 1 + items.length) % items.length;
-        setActive(paletteItem, "[data-tresor-palette-item]", items[next]);
+        setPaletteActive(paletteItem, items[next]);
+        items[next].scrollIntoView({ block: "nearest" });
       }
     }
 
@@ -391,7 +511,7 @@
         item.hidden = !match;
         if (match && !first) first = item;
       });
-      if (first) setActive(palette, "[data-tresor-palette-item]", first);
+      if (first) setPaletteActive(palette, first);
     }
 
     root.querySelectorAll("[data-tresor-component='settings']").forEach(snapshotSettings);

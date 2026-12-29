@@ -199,6 +199,8 @@
     .demo-toggle-row { display: flex; align-items: center; gap: 8px; min-width: 0; height: 28px; }
     .demo-toggle-row .trs-toggle { flex: 1 1 auto; min-width: 0; }
     .demo-toggle-row .trs-toggle__label { font-size: 12px; }
+    .demo-notice-close { display: flex; flex: 0 0 auto; width: 22px; height: 22px; min-width: 0; }
+    .trs-file-tree.is-refreshing .trs-file-tree__body { opacity: 0.55; }
     .demo-notice { display: flex; flex: 0 0 auto; min-width: 0; }
     .demo-badge-cell { display: flex; flex: 0 0 auto; width: fit-content; min-width: 44px; height: 20px; }
     .demo-section { display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
@@ -390,17 +392,17 @@
         <div class="trs-workspace">
           <aside class="trs-sidebar" aria-label="Project files" data-tresor-component="sidebar-tree" data-tresor-handler="sideTreeSelect">
             <div class="trs-sidebar__title"><span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-folder-open"></use></svg>Project</span><span class="trs-keycap">⌘B</span></div>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">{{.themeName}}</span></button>
-            <button class="trs-tree-row trs-tree-row--active" type="button" aria-current="true"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span><span class="trs-tree-row__count">M</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-tree-row__label">styles.css</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">theme.ts</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">Button.tsx</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">Button.svelte</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">theme.rs</span></button>
+            <button data-tresor-sidebar-item="{{.themeName}}" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-folder-open"></use></svg><span class="trs-tree-row__label">{{.themeName}}</span></button>
+            <button data-tresor-sidebar-item="theme.yaml" class="trs-tree-row trs-tree-row--active" type="button" aria-current="true"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-text"></use></svg><span class="trs-tree-row__label">theme.yaml</span><span class="trs-tree-row__count">M</span></button>
+            <button data-tresor-sidebar-item="styles.css" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-code"></use></svg><span class="trs-tree-row__label">styles.css</span></button>
+            <button data-tresor-sidebar-item="theme.ts" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">theme.ts</span></button>
+            <button data-tresor-sidebar-item="Button.tsx" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">Button.tsx</span></button>
+            <button data-tresor-sidebar-item="Button.svelte" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">Button.svelte</span></button>
+            <button data-tresor-sidebar-item="theme.rs" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-file-code"></use></svg><span class="trs-tree-row__label">theme.rs</span></button>
             <div class="trs-sidebar__title" style="margin-top: 10px"><span class="demo-title-with-icon"><svg class="trs-icon" aria-hidden="true"><use href="#i-layout-panel-left"></use></svg>Targets</span><span class="trs-tree-row__badge" aria-label="6 targets">6</span></div>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">web</span><span class="trs-tree-row__count">3</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">native</span><span class="trs-tree-row__count">2</span></button>
-            <button class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">rust</span><span class="trs-tree-row__count">1</span></button>
+            <button data-tresor-sidebar-item="web" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">web</span><span class="trs-tree-row__count">3</span></button>
+            <button data-tresor-sidebar-item="native" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">native</span><span class="trs-tree-row__count">2</span></button>
+            <button data-tresor-sidebar-item="rust" class="trs-tree-row" type="button"><svg class="trs-icon trs-tree-row__icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg><span class="trs-tree-row__label">rust</span><span class="trs-tree-row__count">1</span></button>
           </aside>
 
           <section class="trs-main" aria-label="Editor">
@@ -415,27 +417,27 @@
             </div>
             <div class="trs-editor-pane">
               <div class="trs-code" role="region" aria-label="theme.yaml code preview" tabindex="0">
-                <div class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text"><span class="trs-syn-key">schema</span>: <span class="trs-syn-num">1</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text"><span class="trs-syn-key">name</span>: <span class="trs-syn-string">{{.themeName}}</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text"></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">4</span><span class="trs-code__text"><span class="trs-syn-key">semanticColors</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">5</span><span class="trs-code__text">  <span class="trs-syn-key">background</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">6</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-base}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">7</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-base}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">8</span><span class="trs-code__text">  <span class="trs-syn-key">primary</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">9</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-blue}"</span></span></div>
-                <div class="trs-code__line trs-code__line--active"><span class="trs-code__num">10</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-blue}"</span><span class="trs-code__caret" aria-hidden="true"></span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">11</span><span class="trs-code__text">  <span class="trs-syn-key">accent</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">12</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-mauve}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">13</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-mauve}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">14</span><span class="trs-code__text">  <span class="trs-syn-key">success</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">15</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-green}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">16</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-green}"</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">17</span><span class="trs-code__text"></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">18</span><span class="trs-code__text"><span class="trs-syn-comment"># regenerate every target from this file</span></span></div>
-                <div class="trs-code__line"><span class="trs-code__num">19</span><span class="trs-code__text"><span class="trs-syn-key">motion</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">20</span><span class="trs-code__text">  <span class="trs-syn-key">durations</span>:</span></div>
-                <div class="trs-code__line"><span class="trs-code__num">21</span><span class="trs-code__text">    <span class="trs-syn-key">fast</span>: <span class="trs-syn-num">90</span></span></div>
+                <div data-tresor-code-line="1" class="trs-code__line"><span class="trs-code__num">1</span><span class="trs-code__text"><span class="trs-syn-key">schema</span>: <span class="trs-syn-num">1</span></span></div>
+                <div data-tresor-code-line="2" class="trs-code__line"><span class="trs-code__num">2</span><span class="trs-code__text"><span class="trs-syn-key">name</span>: <span class="trs-syn-string">{{.themeName}}</span></span></div>
+                <div data-tresor-code-line="3" class="trs-code__line"><span class="trs-code__num">3</span><span class="trs-code__text"></span></div>
+                <div data-tresor-code-line="4" class="trs-code__line"><span class="trs-code__num">4</span><span class="trs-code__text"><span class="trs-syn-key">semanticColors</span>:</span></div>
+                <div data-tresor-code-line="5" class="trs-code__line"><span class="trs-code__num">5</span><span class="trs-code__text">  <span class="trs-syn-key">background</span>:</span></div>
+                <div data-tresor-code-line="6" class="trs-code__line"><span class="trs-code__num">6</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-base}"</span></span></div>
+                <div data-tresor-code-line="7" class="trs-code__line"><span class="trs-code__num">7</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-base}"</span></span></div>
+                <div data-tresor-code-line="8" class="trs-code__line"><span class="trs-code__num">8</span><span class="trs-code__text">  <span class="trs-syn-key">primary</span>:</span></div>
+                <div data-tresor-code-line="9" class="trs-code__line"><span class="trs-code__num">9</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-blue}"</span></span></div>
+                <div data-tresor-code-line="10" class="trs-code__line trs-code__line--active"><span class="trs-code__num">10</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-blue}"</span><span class="trs-code__caret" aria-hidden="true"></span></span></div>
+                <div data-tresor-code-line="11" class="trs-code__line"><span class="trs-code__num">11</span><span class="trs-code__text">  <span class="trs-syn-key">accent</span>:</span></div>
+                <div data-tresor-code-line="12" class="trs-code__line"><span class="trs-code__num">12</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-mauve}"</span></span></div>
+                <div data-tresor-code-line="13" class="trs-code__line"><span class="trs-code__num">13</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-mauve}"</span></span></div>
+                <div data-tresor-code-line="14" class="trs-code__line"><span class="trs-code__num">14</span><span class="trs-code__text">  <span class="trs-syn-key">success</span>:</span></div>
+                <div data-tresor-code-line="15" class="trs-code__line"><span class="trs-code__num">15</span><span class="trs-code__text">    <span class="trs-syn-key">light</span>: <span class="trs-syn-string">"{colors.latte-green}"</span></span></div>
+                <div data-tresor-code-line="16" class="trs-code__line"><span class="trs-code__num">16</span><span class="trs-code__text">    <span class="trs-syn-key">dark</span>: <span class="trs-syn-string">"{colors.mocha-green}"</span></span></div>
+                <div data-tresor-code-line="17" class="trs-code__line"><span class="trs-code__num">17</span><span class="trs-code__text"></span></div>
+                <div data-tresor-code-line="18" class="trs-code__line"><span class="trs-code__num">18</span><span class="trs-code__text"><span class="trs-syn-comment"># regenerate every target from this file</span></span></div>
+                <div data-tresor-code-line="19" class="trs-code__line"><span class="trs-code__num">19</span><span class="trs-code__text"><span class="trs-syn-key">motion</span>:</span></div>
+                <div data-tresor-code-line="20" class="trs-code__line"><span class="trs-code__num">20</span><span class="trs-code__text">  <span class="trs-syn-key">durations</span>:</span></div>
+                <div data-tresor-code-line="21" class="trs-code__line"><span class="trs-code__num">21</span><span class="trs-code__text">    <span class="trs-syn-key">fast</span>: <span class="trs-syn-num">90</span></span></div>
               </div>
             </div>
           </section>
@@ -477,13 +479,15 @@
               </div>
             </div>
             <div class="demo-notice">
-              <div class="trs-notice">
+              <div class="trs-notice" data-tresor-dismissable>
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
                 <div class="trs-notice__body">
                   <span class="trs-notice__title">Theme regenerated</span>
                   <span class="trs-notice__text">All targets rebuilt from theme.yaml.</span>
                 </div>
                 <span class="demo-badge-cell"><span class="trs-badge trs-badge--accent trs-badge--sm">6</span></span>
+              
+                <span class="demo-notice-close"><button class="trs-icon-button" type="button" aria-label="Dismiss notice" data-tresor-dismiss><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
               </div>
             </div>
           </aside>
@@ -496,7 +500,7 @@
             <span class="trs-statusbar__item"><svg class="trs-icon" aria-hidden="true"><use href="#i-layout-panel-left"></use></svg>flexbox only</span>
           </div>
           <div class="trs-statusbar__group">
-            <span class="trs-statusbar__item">Ln 10, Col 24</span>
+            <span class="trs-statusbar__item" data-tresor-cursor-position>Ln 10, Col 24</span>
             <span class="trs-statusbar__item">Spaces: 2</span>
             <span class="trs-statusbar__item"><svg class="trs-icon" aria-hidden="true"><use href="#i-terminal"></use></svg>tresor</span>
           </div>
@@ -583,13 +587,15 @@
                 <span class="demo-badge-cell"><span class="trs-badge trs-badge--warning trs-badge--sm">Modified</span></span>
                 <span class="demo-badge-cell"><span class="trs-badge trs-badge--danger trs-badge--sm">3</span></span>
               </div>
-              <div class="trs-notice">
+              <div class="trs-notice" data-tresor-dismissable>
                 <svg class="trs-icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg>
                 <div class="trs-notice__body">
                   <span class="trs-notice__title">Theme regenerated</span>
                   <span class="trs-notice__text">All six targets rebuilt from theme.yaml.</span>
                 </div>
                 <span class="demo-badge-cell"><span class="trs-badge trs-badge--accent trs-badge--sm">6</span></span>
+              
+                <span class="demo-notice-close"><button class="trs-icon-button" type="button" aria-label="Dismiss notice" data-tresor-dismiss><svg class="trs-icon" aria-hidden="true"><use href="#i-x"></use></svg></button></span>
               </div>
             </div>
           </div>
@@ -1064,7 +1070,7 @@
                   <span class="trs-toolbar__separator" aria-hidden="true"></span>
                   <span class="trs-toolbar__group"><span class="demo-chip-cell"><span class="trs-chip"><span class="trs-chip__dot" aria-hidden="true"></span>main</span></span></span>
                   <span class="trs-toolbar__spacer"></span>
-                  <span class="demo-chip-cell"><span class="trs-chip trs-chip--success">Saved</span></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Open dialog" data-tresor-modal-open="#demo-modal"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></button></span>
+                  <span class="demo-chip-cell"><span class="trs-chip trs-chip--success">Saved</span></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Open dialog" data-tresor-modal-open="#demo-modal"><svg class="trs-icon" aria-hidden="true"><use href="#i-info"></use></svg></button></span><span class="demo-icon-btn-cell"><button class="trs-icon-button" type="button" aria-label="Toggle popover" data-tresor-popover-toggle="#demo-popover"><svg class="trs-icon" aria-hidden="true"><use href="#i-settings"></use></svg></button></span>
                 </div>
               </div>
               <div class="demo-loading-row">
@@ -1072,7 +1078,7 @@
                 <div class="demo-spinner-cell"><div class="trs-spinner"><span class="trs-spinner__ring" aria-hidden="true"></span>Generating…</div></div>
               </div>
               <div class="demo-divider-cell"><div class="trs-divider"><span class="trs-divider__line"></span>or<span class="trs-divider__line"></span></div></div>
-              <div class="demo-popover-cell"><div class="trs-popover" data-tresor-popover="true" data-tresor-handler="popoverToggle"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
+              <div class="demo-popover-cell"><div class="trs-popover" id="demo-popover" data-tresor-popover="true" data-tresor-handler="popoverToggle"><span class="trs-popover__title">Keyboard first</span><span class="trs-popover__body">Cmd+K opens the palette, Cmd+P opens files.</span></div></div>
             </div>
           </div>
         </div>
@@ -1466,6 +1472,13 @@
         } else if (event.key === "ArrowUp") {
           event.preventDefault();
           setActive(visible[(current - 1 + visible.length) % visible.length]);
+        } else if (event.key === "Enter") {
+          event.preventDefault();
+          const selected = visible[current >= 0 ? current : 0];
+          if (selected) {
+            setActive(selected);
+            if (window.tresorInvoke) window.tresorInvoke("fuzzySelect", { name: selected.dataset.name || "" });
+          }
         } else if (event.key === "Escape") {
           input.value = "";
           filter();
@@ -1542,6 +1555,9 @@
         segmentedChange: (payload) => payload,
         radioChange: (payload) => payload,
         tabChange: (payload) => payload,
+        tabClose: (payload) => payload,
+        sideTreeSelect: (payload) => payload,
+        codeLineSelect: (payload) => payload,
         paletteSelect: (payload) => payload,
         bufferSelect: (payload) => payload,
         treeSelect: (payload) => payload,
@@ -1561,7 +1577,8 @@
         fuzzySelect: (payload) => payload,
         popoverToggle: (payload) => payload,
         tooltipToggle: (payload) => payload,
-        disclosureToggle: (payload) => payload
+        disclosureToggle: (payload) => payload,
+        dismiss: (payload) => payload
       };
       if (window.TresorComponents) {
         const controller = window.TresorComponents.mount(document, {
